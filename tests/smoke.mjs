@@ -112,9 +112,17 @@ try {
     await app.evaluate(({ shell }) => { global.opened = []; shell.openExternal = async (u) => { global.opened.push(u) } })
     await page.locator("article a", { hasText: "web" }).click()
     await until("external link", async () => (await app.evaluate(() => global.opened))[0] === "https://example.com/")
+    // In a small window the source is scrolled down here; resetting it must not pull the preview off the heading.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 480))
+    await until("small window", () => page.evaluate(() => innerHeight < 500))
+    await page.locator(".cm-scroller").evaluate((e) => (e.scrollTop = e.scrollHeight))
+    await page.waitForTimeout(300)
     await page.locator("article a", { hasText: "to b" }).click()
     await title("b.md - Markdown Desk")
     await until("heading in view", async () => (await page.getByLabel("Preview", { exact: true }).evaluate((e) => e.scrollTop)) > 500)
+    await page.waitForTimeout(300)
+    assert.ok((await page.getByLabel("Preview", { exact: true }).evaluate((e) => e.scrollTop)) > 500, "the preview stays at the heading")
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1280, 800))
   })
   await step("scrolling is synced both ways", async () => {
     await page.waitForTimeout(300)
@@ -268,6 +276,7 @@ try {
   console.error("Console errors:", errors)
 } finally {
   await app?.evaluate(({ app }) => app.exit(0)).catch(() => {})
-  rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+  // Windows can hold profile files for a moment after exit; a leftover temp folder is no failure.
+  try { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) } catch (e) { console.warn(e.message) }
 }
 process.exit(failed ? 1 : 0)

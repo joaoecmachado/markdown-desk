@@ -10,11 +10,14 @@ import { clearAnchor, DEFAULT_LAYOUT, docOf, onEdit, paths, setLayout, useDesk }
 let leader = ""
 let rest: ReturnType<typeof setTimeout> | undefined
 let previewScroller: HTMLElement | null = null
-function syncFrom(who: "source" | "preview", fraction: number) {
-  if (leader && leader !== who) return
+function lead(who: "source" | "preview") {
   leader = who
   clearTimeout(rest)
   rest = setTimeout(() => (leader = ""), 140)
+}
+function syncFrom(who: "source" | "preview", fraction: number) {
+  if (leader && leader !== who) return
+  lead(who)
   if (who === "preview") editor.scrollTo(fraction)
   else if (previewScroller) previewScroller.scrollTop = fraction * (previewScroller.scrollHeight - previewScroller.clientHeight)
 }
@@ -153,6 +156,7 @@ function PreviewPane() {
   }, [cur, text])
   useEffect(() => {
     if (!anchor) return
+    lead("preview") // the source's own reset to the top may still be on its way
     preview.goTo(anchor)
     clearAnchor()
   }, [cur, anchor])
