@@ -17,7 +17,7 @@ npm run test:smoke             # drives the built app; on Linux without a displa
 npm run dist                   # installers for the current OS, into dist/
 ```
 
-Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
+Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. Publishing a new release with a new `v*` tag on github.com works too: the installers are added to it when the build ends. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
 
 ## Architecture (v2)
 
