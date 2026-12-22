@@ -1,0 +1,69 @@
+# Markdown Desk
+
+Three-column Markdown editor for local files, built with Electron. Public repo: `github.com/joaoecmachado/markdown-desk` (MIT, owner João Machado, personal account).
+
+Columns, left to right: **Files** (other `.md` / `.markdown` / `.mdx` files in the same folder, subfolders below), **Source** (editor), **Preview** (live render). All three are resizable and can be hidden.
+
+## Commands
+
+```
+npm install
+npm start                      # build the page if stale, then run
+npm start -- "C:\path\file.md" # open a file or folder straight away
+npm run dev                    # Vite + Electron with hot reload
+npm test                       # unit tests (Vitest)
+npm run build                  # type-check and build the page into renderer/
+npm run test:smoke             # drives the built app; on Linux without a display use xvfb-run -a
+npm run dist                   # installers for the current OS, into dist/
+```
+
+Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
+
+## Architecture (v2)
+
+```
+main.js             window, native menu, theme, all file operations (main process)
+preload.js          contextBridge: the only API the page gets (window.mdDesk)
+src/mdDesk.d.ts     types for the bridge
+src/store.ts        state (Zustand) and all file logic: open, save, drafts, disk changes, menu actions
+src/editor.ts       the one CodeMirror 6 view, kept outside React so undo survives
+src/preview.ts      marked -> DOMPurify -> shadow root; links, images, headings
+src/lib/            path helpers, text helpers, Shiki highlighting (tokens, never HTML)
+src/components/     app UI; src/components/ui/ is stock shadcn/ui (new-york, neutral)
+renderer/           build output, not committed
+```
+
+`tests/lib.test.ts` covers the helpers; `tests/smoke.mjs` walks the acceptance list below. The page never sets a dark class: `setTheme` sets Electron's `nativeTheme`, and the CSS follows `prefers-color-scheme`. All npm packages are devDependencies because Vite bundles the page.
+
+## Rules that must keep holding
+
+- **Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. The page never touches Node or the file system directly; add a named operation to `preload.js` + `main.js` instead. Keep a strict CSP and no remote code.
+- **Offline:** nothing is fetched at run time, except remote images in a document. Chromium's spell-check download is turned off in `main.js`. Libraries and fonts are bundled.
+- **Preview is sanitized:** Markdown → HTML goes through DOMPurify (no `style`, forms, iframes; task-list checkboxes kept but disabled). Never render file content unsanitized.
+- **Don't damage files:** line endings are preserved (a CRLF file is saved as CRLF); the editor works on `\n` internally. Files that are not UTF-8 are refused, because saving would corrupt them. A save never silently replaces a version changed on disk.
+- **Unsaved work:** per-file drafts survive switching files; a dot marks dirty files; closing with dirty files shows Save all / Don't save / Cancel (native dialog in `main.js`).
+- **External changes:** on window focus the folder list refreshes; an open file changed on disk reloads if clean, or offers "Reload from disk" if dirty.
+- **Paths:** Windows is the primary platform. Path helpers handle `C:\`, UNC roots and `/`; compare paths case-insensitively on win32.
+- **Builds are unsigned** on purpose (no certificates). Do not add signing config.
+
+## Behaviour to preserve (acceptance list)
+
+1. Open folder (Ctrl+O), open file (Ctrl+Shift+O), command-line path, "Open with", second instance, drag-and-drop of a file or folder.
+2. Files column: filter box, folder path (breadcrumb; the pencil turns it into a field + Go), parent-folder button, refresh, new file (Ctrl+N, adds `.md`, refuses duplicates and illegal characters), subfolders navigable.
+3. Source: line numbers, Markdown highlighting, list continuation on Enter, Tab / Shift+Tab indent, wrap toggle (Alt+Z).
+4. Preview: GFM tables, task lists, fenced code, front matter shown as a block, heading anchors, `[x](other.md)` opens that file in the app, web links open in the default browser, local images via the bridge (8 MB cap), remote images allowed.
+5. Proportional scroll sync between source and preview.
+6. Save (Ctrl+S), Save all (Ctrl+Alt+S), status feedback, window title `● name - Markdown Desk` when dirty.
+7. Column widths, hidden columns, wrap setting, theme, last folder and file, and window size persist between runs.
+8. Ctrl+1/2/3 toggle columns; at least one column always stays open; Ctrl+P quick open; double-click a divider resets it; dividers work from the keyboard.
+
+## History
+
+v1 used plain JS and CodeMirror 5. Its source was never pushed. v2's file logic was ported from the earlier web version of Markdown Desk; `main.js` and `preload.js` were rewritten from this document.
+
+Not in 2.0, by decision: rename and Move to Recycle Bin (they need new bridge operations), an expandable folder tree, Kibo UI, BoardUI, affectUI, React Bits, Animate UI.
+
+## Conventions
+
+- Plain, specific UI wording; errors say what failed and why.
+- Commits from this machine must use the owner's personal git identity, not a work address: check `git config user.email` before the first commit.

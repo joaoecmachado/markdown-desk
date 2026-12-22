@@ -1,0 +1,237 @@
+// Main process: window, native menu, and every file operation. The page only reaches these through preload.js.
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, screen, shell, session } = require('electron');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+
+const REPO = 'https://github.com/joaoecmachado/markdown-desk';
+const DEV_URL = app.isPackaged ? null : process.env.ELECTRON_RENDERER_URL || null;
+const INDEX = path.join(__dirname, 'renderer', 'index.html');
+const MARKDOWN = ['md', 'markdown', 'mdx'];
+const THEMES = ['system', 'light', 'dark'];
+
+let win = null;
+let dirtyCount = 0;
+let closing = false;
+let pendingPath = null;
+let pageReady = false;
+
+/* ---------- Settings kept by the main process: window size and theme ---------- */
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+let settings = {};
+function loadSettings() {
+  try { settings = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch { settings = {}; }
+}
+function saveSettings() {
+  try {
+    fs.mkdirSync(app.getPath('userData'), { recursive: true });
+    fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2));
+  } catch (e) { console.error('Could not save settings:', e.message); }
+}
+function windowBounds() {
+  const b = settings.bounds;
+  if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return { width: 1280, height: 800 };
+  // Ignore a saved position on a monitor that is no longer connected.
+  const visible = screen.getAllDisplays().some(({ workArea: a }) =>
+    b.x < a.x + a.width - 80 && b.x + b.width > a.x + 80 && b.y >= a.y - 20 && b.y < a.y + a.height - 80);
+  return visible ? b : { width: b.width, height: b.height };
+}
+
+/* ---------- Paths from the command line, "Open with", or a second launch ---------- */
+function pathFromArgs(argv, cwd) {
+  for (const arg of argv.slice(1).reverse()) {
+    if (!arg || arg.startsWith('-')) continue;
+    const full = path.resolve(cwd, arg);
+    if (full === path.resolve(app.getAppPath()) || full === path.resolve(process.execPath)) continue;
+    if (fs.existsSync(full)) return full;
+  }
+  return null;
+}
+function openPath(p) {
+  if (!p) return;
+  if (win && pageReady) win.webContents.send('open-path', p);
+  else pendingPath = p;
+}
+
+/* ---------- Window ---------- */
+function createWindow() {
+  pageReady = false; dirtyCount = 0; closing = false;
+  win = new BrowserWindow({
+    ...windowBounds(),
+    minWidth: 640,
+    minHeight: 400,
+    show: false,
+    title: 'Markdown Desk',
+    icon: process.platform === 'linux' && !app.isPackaged ? path.join(__dirname, 'build', 'icon.png') : undefined,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  if (settings.maximized) win.maximize();
+  win.once('ready-to-show', () => win.show());
+
+  // The page never navigates and never opens windows; web links go to the default browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+
+  win.on('close', (e) => {
+    settings.maximized = win.isMaximized();
+    settings.bounds = win.getNormalBounds();
+    saveSettings();
+    if (closing || !dirtyCount) return;
+    e.preventDefault();
+    askBeforeClose();
+  });
+  win.on('closed', () => { win = null; });
+
+  if (DEV_URL) win.loadURL(DEV_URL); else win.loadFile(INDEX);
+}
+let asking = false;
+async function askBeforeClose() {
+  if (asking) return;
+  asking = true;
+  try {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: dirtyCount === 1 ? '1 file has unsaved changes.' : `${dirtyCount} files have unsaved changes.`,
+      detail: 'If you don\'t save, the changes are lost.',
+      buttons: ['Save all', 'Don\'t save', 'Cancel'],
+      defaultId: 0, cancelId: 2, noLink: true,
+    });
+    if (response === 0) win?.webContents.send('menu', 'save-all-and-close');
+    if (response === 1) closeNow();
+  } finally { asking = false; }
+}
+function closeNow() { closing = true; win?.close(); }
+
+/* ---------- Menu ---------- */
+function buildMenu() {
+  const send = (action) => () => win?.webContents.send('menu', action);
+  const mac = process.platform === 'darwin';
+  const item = (label, action, accelerator) => ({ id: action, label, accelerator, click: send(action) });
+  const sep = { type: 'separator' };
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(mac ? [{ role: 'appMenu' }] : []),
+    { label: '&File', submenu: [
+      item('New File…', 'new-file', 'CmdOrCtrl+N'),
+      sep,
+      item('Open Folder…', 'open-folder', 'CmdOrCtrl+O'),
+      item('Open File…', 'open-file', 'CmdOrCtrl+Shift+O'),
+      item('Quick Open…', 'quick-open', 'CmdOrCtrl+P'),
+      sep,
+      item('Save', 'save', 'CmdOrCtrl+S'),
+      item('Save All', 'save-all', 'CmdOrCtrl+Alt+S'),
+      sep,
+      item('Show in Folder', 'reveal'),
+      sep,
+      mac ? { role: 'close' } : { role: 'quit' },
+    ] },
+    { role: 'editMenu' },
+    { label: '&View', submenu: [
+      item('Files Column', 'toggle-files', 'CmdOrCtrl+1'),
+      item('Source Column', 'toggle-source', 'CmdOrCtrl+2'),
+      item('Preview Column', 'toggle-preview', 'CmdOrCtrl+3'),
+      sep,
+      item('Wrap Long Lines', 'toggle-wrap', 'Alt+Z'),
+      sep,
+      { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
+      sep,
+      { role: 'togglefullscreen' },
+      ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }]),
+    ] },
+    { role: 'windowMenu' },
+    { role: 'help', submenu: [{ label: 'Markdown Desk on GitHub', click: () => shell.openExternal(REPO) }] },
+  ]));
+}
+
+/* ---------- Bridge: named operations only ---------- */
+// Failures travel as data, so the page sees "ENOENT: ..." and not Electron's wrapper text.
+function handle(channel, fn) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    if (!win || event.senderFrame !== win.webContents.mainFrame) return { error: 'EPERM: unknown sender' };
+    try { return { value: await fn(...args) }; }
+    catch (e) { return { error: e.code && !String(e.message).startsWith(e.code) ? `${e.code}: ${e.message}` : String(e.message || e) }; }
+  });
+}
+const text = (v, what) => { if (typeof v !== 'string' || !v || v.includes('\0')) throw new Error(`EINVAL: ${what} is not valid`); return v; };
+const absolute = (p) => { if (!path.isAbsolute(text(p, 'path'))) throw new Error('EINVAL: the path is not a full path'); return p; };
+
+function registerBridge() {
+  handle('fs:readdir', async (p) => (await fsp.readdir(absolute(p), { withFileTypes: true })).map((e) => ({
+    name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile(), isSymbolicLink: e.isSymbolicLink(),
+  })));
+  handle('fs:stat', async (p) => {
+    const s = await fsp.stat(absolute(p));
+    return { isDirectory: s.isDirectory(), isFile: s.isFile(), size: s.size, mtimeMs: s.mtimeMs };
+  });
+  handle('fs:readFile', async (p, encoding) => {
+    const data = await fsp.readFile(absolute(p));
+    if (encoding === 'base64') return data.toString('base64');
+    // Decoding anything else as UTF-8 would replace bytes, and saving would then damage the file.
+    try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data); }
+    catch { throw new Error('EENCODING: not UTF-8'); }
+  });
+  handle('fs:writeFile', async (p, data) => {
+    if (typeof data !== 'string') throw new Error('EINVAL: content is not text');
+    await fsp.writeFile(absolute(p), data, 'utf8');
+  });
+  handle('fs:createFile', async (p, data) => fsp.writeFile(absolute(p), String(data), { encoding: 'utf8', flag: 'wx' }));
+  handle('fs:exists', async (p) => fs.existsSync(absolute(p)));
+  handle('fs:realpath', async (p) => {
+    const typed = text(p, 'path');
+    return fsp.realpath(path.resolve(os.homedir(), typed.replace(/^~(?=$|[\\/])/, os.homedir())));
+  });
+  handle('homedir', async () => os.homedir());
+  handle('pickFolder', async (from) => {
+    const r = await dialog.showOpenDialog(win, { defaultPath: from || undefined, properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  handle('pickFile', async (from) => {
+    const r = await dialog.showOpenDialog(win, { defaultPath: from || undefined, properties: ['openFile'], filters: [{ name: 'Markdown', extensions: MARKDOWN }] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  handle('reveal', async (p) => shell.showItemInFolder(absolute(p)));
+  handle('initialPath', async () => { pageReady = true; const p = pendingPath; pendingPath = null; return p; });
+  handle('getTheme', async () => nativeTheme.themeSource);
+  handle('setTheme', async (mode) => {
+    if (!THEMES.includes(mode)) throw new Error('EINVAL: unknown theme');
+    nativeTheme.themeSource = mode; settings.theme = mode; saveSettings();
+  });
+  handle('setDirty', async (n) => { dirtyCount = Number(n) || 0; if (process.platform === 'darwin') win.setDocumentEdited(dirtyCount > 0); });
+  handle('closeNow', async () => closeNow());
+}
+
+/* ---------- Start ---------- */
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  pendingPath = pathFromArgs(process.argv, process.cwd());
+  app.on('second-instance', (_e, argv, cwd) => {
+    const p = pathFromArgs(argv, cwd);
+    if (!win) { pendingPath = p; createWindow(); return; }
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    openPath(p);
+  });
+  app.on('open-file', (e, p) => { e.preventDefault(); openPath(p); if (!win && app.isReady()) createWindow(); });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.whenReady().then(() => {
+    loadSettings();
+    if (THEMES.includes(settings.theme)) nativeTheme.themeSource = settings.theme;
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, done) => done(false));
+    session.defaultSession.setPermissionCheckHandler(() => false);
+    // Otherwise Chromium downloads spelling dictionaries at start; the app stays offline.
+    session.defaultSession.setSpellCheckerEnabled(false);
+    if (process.platform !== 'darwin') session.defaultSession.setSpellCheckerLanguages([]);
+    registerBridge(); buildMenu(); createWindow();
+    app.on('activate', () => { if (!win) createWindow(); });
+  });
+}

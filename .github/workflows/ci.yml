@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron
+      - run: npm test
+      - run: npm run build
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:smoke
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:smoke
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: npx electron-builder --publish never
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: markdown-desk-windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,362 @@
+// App state and every file operation, ported from v1. Components read it with useDesk and call the functions below.
+import { toast } from "sonner"
+import { create } from "zustand"
+import { editor } from "@/editor"
+import { makePaths } from "@/lib/paths"
+import { badFileName, byName, explain, MD, norm, toDisk, usesCrlf } from "@/lib/text"
+import type { ThemeMode } from "@/mdDesk"
+
+export const desk = window.mdDesk
+export const paths = makePaths(desk.platform)
+export const mod = desk.platform === "darwin" ? "⌘" : "Ctrl+"
+
+/** text is what is on disk (with \n); draft is what the editor holds when it differs. */
+export type Doc = { path: string; text: string; draft: string | null; crlf: boolean; mtime: number }
+export type Column = "files" | "source" | "preview"
+export const COLUMNS: Column[] = ["files", "source", "preview"]
+export const DEFAULT_LAYOUT = { filesW: 250, srcF: 0.5 }
+
+const saved = {
+  get<T>(k: string, d: T): T {
+    try {
+      const v = localStorage.getItem("mdd." + k)
+      return v == null ? d : (JSON.parse(v) as T)
+    } catch {
+      return d
+    }
+  },
+  set(k: string, v: unknown) {
+    try {
+      localStorage.setItem("mdd." + k, JSON.stringify(v))
+    } catch {}
+  },
+}
+
+type State = {
+  ready: boolean
+  dir: string
+  listing: { dirs: string[]; files: string[] }
+  cur: string | null
+  docs: Record<string, Doc>
+  wrap: boolean
+  theme: ThemeMode
+  layout: { filesW: number; srcF: number; hidden: Column[] }
+  dialog: "new-file" | "quick-open" | null
+  anchor: string | null
+}
+const layout = { ...DEFAULT_LAYOUT, hidden: [], ...saved.get<Partial<State["layout"]>>("layout", {}) }
+layout.hidden = layout.hidden.filter((c) => COLUMNS.includes(c)).slice(0, 2)
+
+export const useDesk = create<State>(() => ({
+  ready: false,
+  dir: "",
+  listing: { dirs: [], files: [] },
+  cur: null,
+  docs: {},
+  wrap: saved.get("wrap", true),
+  theme: "system",
+  layout,
+  dialog: null,
+  anchor: null,
+}))
+const get = useDesk.getState
+const set = useDesk.setState
+
+export const docOf = (s: State, path = s.cur) => (path == null ? undefined : s.docs[paths.key(path)])
+export const isDirty = (d?: Doc) => d?.draft != null
+export const dirtyDocs = (s: State) => Object.values(s.docs).filter(isDirty)
+const patchDoc = (path: string, patch: Partial<Doc>) => {
+  const k = paths.key(path)
+  set((s) => (s.docs[k] ? { docs: { ...s.docs, [k]: { ...s.docs[k], ...patch } } } : s))
+}
+const fail = (message: string) => toast.error(message)
+
+/* ---------- Folders ---------- */
+async function list(dir: string) {
+  const dirs: string[] = []
+  const files: string[] = []
+  await Promise.all(
+    (await desk.fs.readdir(dir)).map(async (e) => {
+      let { isDirectory, isFile } = e
+      if (e.isSymbolicLink) {
+        try {
+          ;({ isDirectory, isFile } = await desk.fs.stat(paths.join(dir, e.name)))
+        } catch {
+          return
+        }
+      }
+      if (isDirectory) {
+        if (!/^[.$]/.test(e.name)) dirs.push(e.name)
+      } else if (isFile && MD.test(e.name)) files.push(e.name)
+    })
+  )
+  return { dirs: dirs.sort(byName), files: files.sort(byName) }
+}
+let dirTurn = 0
+export async function openDir(dir: string, { silent = false } = {}) {
+  const turn = ++dirTurn
+  try {
+    const listing = await list(dir)
+    if (turn !== dirTurn) return false
+    set({ dir, listing })
+    saved.set("dir", dir)
+    return true
+  } catch (e) {
+    if (!silent) fail(`Can't open ${dir}: ${explain(e)}.`)
+    return false
+  }
+}
+
+/* ---------- Files ---------- */
+async function read(path: string): Promise<Doc> {
+  const [raw, st] = await Promise.all([desk.fs.readFile(path, "utf8"), desk.fs.stat(path)])
+  return { path, text: norm(raw), draft: null, crlf: usesCrlf(raw), mtime: st.mtimeMs }
+}
+let fileTurn = 0
+export async function openFile(path: string, anchor: string | null = null) {
+  const turn = ++fileTurn
+  const k = paths.key(path)
+  const cached = get().docs[k]
+  if (!cached) {
+    try {
+      const doc = await read(path)
+      set((s) => (s.docs[k] ? s : { docs: { ...s.docs, [k]: doc } }))
+    } catch (e) {
+      fail(`Can't open ${paths.base(path)}: ${explain(e)}.`)
+      return false
+    }
+    if (turn !== fileTurn) return false // another file was opened meanwhile
+  }
+  const doc = get().docs[k]
+  if (!paths.same(path, get().cur)) editor.show(k, doc.draft ?? doc.text)
+  set({ cur: doc.path, anchor })
+  saved.set("file", doc.path)
+  if (cached) await checkFile(doc.path)
+  return true
+}
+export async function goToFile(path: string, anchor: string | null = null) {
+  const dir = paths.parent(path)
+  if (dir && !paths.same(dir, get().dir) && !(await openDir(dir))) return false
+  return openFile(path, anchor)
+}
+/** A typed, dropped or passed path: a folder or a Markdown file. */
+export async function openPath(typed: string) {
+  const wanted = typed.trim().replace(/^["']|["']$/g, "")
+  if (!wanted) return false
+  try {
+    const path = await desk.fs.realpath(wanted)
+    const st = await desk.fs.stat(path)
+    if (st.isDirectory) return await openDir(path)
+    if (MD.test(path)) return await goToFile(path)
+    fail(`Can't open ${paths.base(path)}: it isn't a .md, .markdown or .mdx file.`)
+  } catch (e) {
+    fail(`Can't open ${wanted}: ${explain(e)}.`)
+  }
+  return false
+}
+
+export async function saveFile(path = get().cur, { quiet = false } = {}): Promise<boolean> {
+  const doc = path == null ? undefined : docOf(get(), path)
+  if (!doc || doc.draft == null) return true
+  const text = doc.draft
+  const name = paths.base(doc.path)
+  try {
+    const now = await desk.fs.stat(doc.path).then((s) => s.mtimeMs, (e) => {
+      if (String(e.message).startsWith("ENOENT")) return doc.mtime // deleted on disk: saving brings it back
+      throw e
+    })
+    if (Math.abs(now - doc.mtime) > 1) {
+      warnChanged(doc.path, now)
+      return false
+    }
+    await desk.fs.writeFile(doc.path, toDisk(text, doc.crlf))
+    const { mtimeMs } = await desk.fs.stat(doc.path)
+    const latest = docOf(get(), doc.path)! // it may have been edited while saving
+    patchDoc(doc.path, { text, mtime: mtimeMs, draft: latest.draft === text ? null : latest.draft })
+    toast.dismiss("disk:" + paths.key(doc.path))
+    if (!quiet) toast.success(`Saved ${name}`, { id: "saved" })
+    return true
+  } catch (e) {
+    fail(`Couldn't save ${name}: ${explain(e)}.`)
+    return false
+  }
+}
+export async function saveAll() {
+  const dirty = dirtyDocs(get())
+  let ok = 0
+  for (const d of dirty) if (await saveFile(d.path, { quiet: true })) ok++
+  if (ok) toast.success(ok === 1 ? "Saved 1 file" : `Saved ${ok} files`, { id: "saved" })
+  return ok === dirty.length
+}
+
+/* ---------- Changes made by other programs ---------- */
+/** Says it once; after that a second save replaces the version on disk. */
+function warnChanged(path: string, mtime: number) {
+  patchDoc(path, { mtime })
+  toast.warning(`${paths.base(path)} changed on disk`, {
+    id: "disk:" + paths.key(path),
+    description: "Saving again will replace those changes.",
+    duration: Infinity,
+    closeButton: true,
+    action: { label: "Reload from disk", onClick: () => reload(path) },
+  })
+}
+async function reload(path: string) {
+  try {
+    const doc = await read(path)
+    patchDoc(path, doc)
+    if (paths.same(path, get().cur)) editor.replace(doc.text)
+    toast.info(`Reloaded ${paths.base(path)} from disk`, { id: "reloaded" })
+  } catch (e) {
+    fail(`Couldn't reload ${paths.base(path)}: ${explain(e)}.`)
+  }
+}
+async function checkFile(path: string) {
+  const before = docOf(get(), path)
+  if (!before) return
+  try {
+    const { mtimeMs } = await desk.fs.stat(path)
+    const doc = docOf(get(), path)!
+    if (doc.mtime !== before.mtime || Math.abs(mtimeMs - doc.mtime) <= 1) return
+    if (doc.draft == null) await reload(path)
+    else warnChanged(path, mtimeMs)
+  } catch {}
+}
+async function checkDisk() {
+  const { dir, cur } = get()
+  if (dir) await openDir(dir, { silent: true })
+  if (cur) await checkFile(cur)
+}
+
+/* ---------- New file ---------- */
+/** Returns what is wrong with the name, or null once the file is created and open. */
+export async function createFile(typed: string): Promise<string | null> {
+  let name = typed.trim()
+  if (!name) return "Enter a file name."
+  const bad = badFileName(name)
+  if (bad) return bad
+  if (!MD.test(name)) name += ".md"
+  const { dir } = get()
+  const path = paths.join(dir, name)
+  try {
+    if (await desk.fs.exists(path)) return `${name} already exists in this folder.`
+    await desk.fs.createFile(path, `# ${name.replace(MD, "")}\n`)
+  } catch (e) {
+    return `Couldn't create ${name}: ${explain(e)}.`
+  }
+  await openDir(dir)
+  await openFile(path)
+  return null
+}
+
+/* ---------- Settings ---------- */
+export function setLayout(patch: Partial<State["layout"]>) {
+  set((s) => ({ layout: { ...s.layout, ...patch } }))
+  saved.set("layout", get().layout)
+}
+export function toggleColumn(c: Column) {
+  const { hidden } = get().layout
+  if (hidden.includes(c)) setLayout({ hidden: hidden.filter((h) => h !== c) })
+  else if (hidden.length < 2) setLayout({ hidden: [...hidden, c] })
+  else toast.info("At least one column stays open.", { id: "columns" })
+}
+export function toggleWrap() {
+  const wrap = !get().wrap
+  set({ wrap })
+  saved.set("wrap", wrap)
+  editor.setWrap(wrap)
+}
+export async function setTheme(theme: ThemeMode) {
+  set({ theme })
+  await desk.setTheme(theme)
+}
+export const setDialog = (dialog: State["dialog"]) => set({ dialog })
+export const clearAnchor = () => set({ anchor: null })
+
+/* ---------- Menu, window and start ---------- */
+const from = () => get().dir || undefined
+export async function pickFolder() {
+  const p = await desk.pickFolder(from())
+  if (p) await openPath(p)
+}
+export async function pickFile() {
+  const p = await desk.pickFile(from())
+  if (p) await openPath(p)
+}
+export const reveal = (path: string) => desk.reveal(path).catch((e) => fail(`Can't show ${paths.base(path)}: ${explain(e)}.`))
+
+const MENU: Record<string, () => unknown> = {
+  "new-file": () => (get().dir ? setDialog("new-file") : toast.info("Open a folder first.")),
+  "open-folder": pickFolder,
+  "open-file": pickFile,
+  "quick-open": () => setDialog("quick-open"),
+  save: () => saveFile(),
+  "save-all": saveAll,
+  "save-all-and-close": async () => (await saveAll()) && desk.closeNow(),
+  reveal: () => {
+    const path = get().cur ?? get().dir
+    if (path) reveal(path)
+  },
+  "toggle-files": () => toggleColumn("files"),
+  "toggle-source": () => toggleColumn("source"),
+  "toggle-preview": () => toggleColumn("preview"),
+  "toggle-wrap": toggleWrap,
+}
+
+/** Connects the store to the window. Returns the clean-up. */
+export function connect() {
+  editor.setWrap(get().wrap)
+  let sent = -1
+  const showDirty = () => {
+    const s = get()
+    document.title = s.cur ? `${isDirty(docOf(s)) ? "● " : ""}${paths.base(s.cur)} - Markdown Desk` : "Markdown Desk"
+    const n = dirtyDocs(s).length
+    if (n !== sent) desk.setDirty((sent = n))
+  }
+  const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files")
+  const over = (e: DragEvent) => {
+    if (!files(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer!.dropEffect = "copy"
+  }
+  const drop = (e: DragEvent) => {
+    if (!files(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    const file = e.dataTransfer!.files[0]
+    const path = file && desk.pathForFile(file)
+    if (path) openPath(path)
+  }
+  addEventListener("focus", checkDisk)
+  addEventListener("dragover", over, true)
+  addEventListener("drop", drop, true)
+  const off = [
+    useDesk.subscribe(showDirty),
+    desk.onMenu((action) => MENU[action]?.()),
+    desk.onOpenPath(openPath),
+    () => removeEventListener("focus", checkDisk),
+    () => removeEventListener("dragover", over, true),
+    () => removeEventListener("drop", drop, true),
+  ]
+  showDirty()
+  return () => off.forEach((f) => f())
+}
+export async function start() {
+  set({ theme: await desk.getTheme() })
+  const asked = await desk.initialPath()
+  if (!asked || !(await openPath(asked))) {
+    const dir = saved.get<string | null>("dir", null)
+    const file = saved.get<string | null>("file", null)
+    if (dir && (await openDir(dir, { silent: true })) && file && paths.same(paths.parent(file), dir)) {
+      if (get().listing.files.some((n) => paths.same(paths.join(dir, n), file))) await openFile(file)
+    }
+  }
+  set({ ready: true })
+}
+
+/** The editor reports every edit here. */
+export function onEdit(value: string) {
+  const doc = docOf(get())
+  if (doc) patchDoc(doc.path, { draft: value === doc.text ? null : value })
+}

@@ -1,0 +1,91 @@
+import { Monitor, Moon, Search, Sun, WrapText } from "lucide-react"
+import { Tip } from "@/components/tip"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Separator } from "@/components/ui/separator"
+import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import type { ThemeMode } from "@/mdDesk"
+import {
+  COLUMNS, desk, docOf, isDirty, mod, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+} from "@/store"
+
+const NAMES: Record<Column, string> = { files: "Files", source: "Source", preview: "Preview" }
+
+export function TopBar() {
+  const cur = useDesk((s) => s.cur)
+  const dir = useDesk((s) => s.dir)
+  const dirty = useDesk((s) => isDirty(docOf(s)))
+  const hidden = useDesk((s) => s.layout.hidden)
+  const wrap = useDesk((s) => s.wrap)
+  const theme = useDesk((s) => s.theme)
+  const shown = COLUMNS.filter((c) => !hidden.includes(c))
+
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+        <h1 className="truncate font-medium" title={cur ?? undefined}>
+          {cur ? paths.base(cur) : "Markdown Desk"}
+        </h1>
+        {dirty && <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />}
+      </div>
+      <Tip label="Quick open" keys={mod + "P"}>
+        <Button variant="ghost" size="icon-sm" aria-label="Quick open" disabled={!dir} onClick={() => setDialog("quick-open")}>
+          <Search />
+        </Button>
+      </Tip>
+      <Tip label="Wrap long lines" keys={desk.platform === "darwin" ? "⌥Z" : "Alt+Z"}>
+        {/* The span keeps the tooltip's data-state off the toggle, which uses the same attribute for on and off. */}
+        <span>
+          <Toggle size="sm" aria-label="Wrap long lines" pressed={wrap} onPressedChange={toggleWrap}>
+            <WrapText />
+          </Toggle>
+        </span>
+      </Tip>
+      <DropdownMenu>
+        <Tip label="Theme">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Theme">
+              <Sun className="dark:hidden" />
+              <Moon className="hidden dark:block" />
+            </Button>
+          </DropdownMenuTrigger>
+        </Tip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
+            <DropdownMenuRadioItem value="system"><Monitor /> System</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="light"><Sun /> Light</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark"><Moon /> Dark</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
+      <ToggleGroup
+        type="multiple"
+        variant="outline"
+        size="sm"
+        aria-label="Columns shown"
+        value={shown}
+        onValueChange={(next) => {
+          const changed = COLUMNS.find((c) => next.includes(c) !== shown.includes(c))
+          if (changed) toggleColumn(changed)
+        }}
+      >
+        {COLUMNS.map((c, i) => (
+          <ToggleGroupItem key={c} value={c} title={`${NAMES[c]} column (${mod}${i + 1})`}>
+            {NAMES[c]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Button size="sm" disabled={!dirty} title={`Save (${mod}S)`} onClick={() => saveFile()}>
+        Save
+      </Button>
+    </header>
+  )
+}

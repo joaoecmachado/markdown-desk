@@ -1,0 +1,28 @@
+:host { display: block; }
+article { max-width: 46rem; margin: 0 auto; padding: 24px 28px 64px; font: 15px/1.7 var(--md-sans); color: var(--foreground); overflow-wrap: break-word; }
+article > :first-child, pre.front + * { margin-top: 0; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.7em 0 0.5em; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+h1 { font-size: 1.9em; } h2 { font-size: 1.4em; padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.17em; } h4, h5, h6 { font-size: 1em; } h6 { color: var(--muted-foreground); }
+p, ul, ol, blockquote, pre, .tw, dl { margin: 0 0 1.1em; }
+ul, ol { padding-left: 1.6em; } li { margin: 0.25em 0; } li > ul, li > ol { margin-bottom: 0; } li::marker { color: var(--muted-foreground); }
+li.task { list-style: none; margin-left: -1.4em; }
+input[type="checkbox"] { margin: 0 0.5em 0 0; vertical-align: -0.1em; accent-color: var(--primary); }
+a { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--muted-foreground); }
+a:hover { text-decoration-color: currentColor; }
+a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
+blockquote { margin-left: 0; padding-left: 1em; border-left: 2px solid var(--border); color: var(--muted-foreground); }
+blockquote > :last-child { margin-bottom: 0; }
+code, kbd { font: 0.875em var(--md-mono); background: var(--muted); border-radius: 4px; padding: 0.15em 0.35em; }
+pre { background: color-mix(in oklab, var(--muted) 55%, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13px; }
+pre code span { color: light-dark(var(--l, inherit), var(--d, inherit)); }
+pre.front { color: var(--muted-foreground); border-style: dashed; background: none; font: 12.5px/1.55 var(--md-mono); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.94em; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: left; vertical-align: top; }
+th { background: var(--muted); font-weight: 600; }
+[align="center"] { text-align: center; } [align="right"] { text-align: right; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+img { max-width: 100%; height: auto; border-radius: 4px; }
+::selection { background: color-mix(in oklab, var(--foreground) 18%, transparent); }

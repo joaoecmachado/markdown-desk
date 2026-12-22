@@ -1,0 +1,34 @@
+// The bridge from preload.js. Rejections carry messages such as "ENOENT: ...".
+export type ThemeMode = "system" | "light" | "dark"
+
+export interface MdDesk {
+  platform: string
+  fs: {
+    readdir(path: string): Promise<{ name: string; isDirectory: boolean; isFile: boolean; isSymbolicLink: boolean }[]>
+    stat(path: string): Promise<{ isDirectory: boolean; isFile: boolean; size: number; mtimeMs: number }>
+    readFile(path: string, encoding: "utf8" | "base64"): Promise<string>
+    writeFile(path: string, data: string): Promise<void>
+    /** Fails with EEXIST instead of overwriting. */
+    createFile(path: string, data: string): Promise<void>
+    exists(path: string): Promise<boolean>
+    realpath(path: string): Promise<string>
+  }
+  homedir(): Promise<string>
+  pickFolder(from?: string): Promise<string | null>
+  pickFile(from?: string): Promise<string | null>
+  reveal(path: string): Promise<void>
+  initialPath(): Promise<string | null>
+  getTheme(): Promise<ThemeMode>
+  setTheme(mode: ThemeMode): Promise<void>
+  setDirty(count: number): Promise<void>
+  closeNow(): Promise<void>
+  onMenu(fn: (action: string) => void): () => void
+  onOpenPath(fn: (path: string) => void): () => void
+  pathForFile(file: File): string
+}
+
+declare global {
+  interface Window {
+    mdDesk: MdDesk
+  }
+}
