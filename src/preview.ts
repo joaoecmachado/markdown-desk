@@ -1,0 +1,155 @@
+// Markdown to a shadow root, so file content and app styles can't affect each other. Ported from v1.
+import DOMPurify from "dompurify"
+import { marked } from "marked"
+import css from "./preview.css?inline"
+import { highlight, type Token } from "@/lib/highlight"
+import { MD, slug, splitFrontMatter } from "@/lib/text"
+import { desk, goToFile, paths } from "@/store"
+
+const MIME: Record<string, string> = {
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+  svg: "image/svg+xml", bmp: "image/bmp", avif: "image/avif", ico: "image/x-icon",
+}
+const IMAGE_CAP = 8e6
+
+const purify = DOMPurify(window)
+purify.addHook("afterSanitizeAttributes", (n) => {
+  if (n.tagName === "INPUT") {
+    if (n.getAttribute("type") !== "checkbox") n.remove()
+    else n.setAttribute("disabled", "")
+  }
+})
+const sanitize = (html: string) =>
+  purify.sanitize(html, {
+    FORBID_TAGS: ["style", "form", "button", "select", "textarea", "option", "iframe", "video", "audio"],
+    FORBID_ATTR: ["style", "color", "bgcolor", "id", "name", "srcset"],
+    RETURN_DOM_FRAGMENT: true,
+  })
+
+const host = document.createElement("div")
+const shadow = host.attachShadow({ mode: "open" })
+const style = document.createElement("style")
+style.textContent = css
+const article = document.createElement("article")
+shadow.append(style, article)
+
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+const codeCache = new Map<string, Token[][]>()
+function paint(code: HTMLElement, lines: Token[][]) {
+  code.replaceChildren(
+    ...lines.flatMap((line, i) => {
+      const spans: Node[] = line.map((tk) => {
+        const s = document.createElement("span")
+        s.textContent = tk.content
+        if (tk.light) s.style.setProperty("--l", tk.light)
+        if (tk.dark) s.style.setProperty("--d", tk.dark)
+        return s
+      })
+      return i ? [document.createTextNode("\n"), ...spans] : spans
+    })
+  )
+}
+function colour(code: HTMLElement) {
+  const lang = /(?:^|\s)language-(\S+)/.exec(code.className)?.[1]
+  if (!lang) return
+  const text = code.textContent!.replace(/\n$/, "")
+  const key = lang + "\n" + text
+  const hit = codeCache.get(key)
+  if (hit) return paint(code, hit)
+  highlight(text, lang).then((lines) => {
+    if (!lines) return
+    if (codeCache.size > 300) codeCache.clear()
+    codeCache.set(key, lines)
+    if (code.isConnected) paint(code, lines)
+  }, () => {})
+}
+
+const images = new Map<string, { mtime: number; url: string }>()
+async function localImage(img: HTMLImageElement, dir: string) {
+  const src = img.getAttribute("src") || ""
+  if (/^(data:|https?:)/i.test(src)) return
+  img.removeAttribute("src")
+  const rel = decode(src.split("#")[0].split("?")[0])
+  if (/^[a-z][a-z0-9+.-]*:/i.test(rel) && !/^[A-Za-z]:[\\/]/.test(rel)) return
+  const path = paths.resolve(dir, rel)
+  const mime = MIME[(rel.split(".").pop() || "").toLowerCase()]
+  if (!path || !mime) return
+  const old = images.get(path)
+  if (old) img.src = old.url // shown at once, so typing doesn't make it flicker
+  try {
+    const st = await desk.fs.stat(path)
+    if (old?.mtime === st.mtimeMs) return
+    if (st.size > IMAGE_CAP) {
+      img.alt = `[image not shown, larger than 8 MB: ${rel}]`
+      return
+    }
+    const url = `data:${mime};base64,${await desk.fs.readFile(path, "base64")}`
+    images.set(path, { mtime: st.mtimeMs, url })
+    img.src = url
+  } catch {
+    img.removeAttribute("src")
+    img.alt = `[image not found: ${rel}]`
+  }
+}
+
+let dir = ""
+export const preview = {
+  mount(el: HTMLElement) {
+    el.append(host)
+    return () => host.remove()
+  },
+  render(text: string, folder: string) {
+    dir = folder
+    const { front, body } = splitFrontMatter(text)
+    article.replaceChildren(sanitize(marked.parse(body, { gfm: true, async: false })) ?? "")
+    if (front != null) article.prepend(Object.assign(document.createElement("pre"), { className: "front", textContent: front }))
+    const seen = new Map<string, number>()
+    for (const h of article.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+      const s = slug(h.textContent!) || "section"
+      const n = seen.get(s) || 0
+      seen.set(s, n + 1)
+      h.id = n ? `${s}-${n}` : s
+    }
+    for (const t of article.querySelectorAll("table")) {
+      const w = Object.assign(document.createElement("div"), { className: "tw" })
+      t.replaceWith(w)
+      w.append(t)
+    }
+    for (const box of article.querySelectorAll("input[type=checkbox]")) box.closest("li")?.classList.add("task")
+    for (const code of article.querySelectorAll<HTMLElement>("pre > code")) colour(code)
+    for (const img of article.querySelectorAll("img")) localImage(img, dir)
+  },
+  goTo(anchor: string) {
+    shadow.getElementById(anchor)?.scrollIntoView({ block: "start" })
+  },
+}
+
+article.addEventListener("click", (e) => {
+  const a = (e.target as Element).closest("a")
+  if (!a) return
+  e.preventDefault()
+  const href = a.getAttribute("href") || ""
+  if (/^(https?|mailto):/i.test(href)) {
+    window.open(href) // main.js hands it to the default browser
+    return
+  }
+  const [file, hash] = href.split("#")
+  const anchor = hash ? decode(hash) : null
+  if (!file) {
+    if (anchor) preview.goTo(anchor)
+    return
+  }
+  const rel = decode(file.split("?")[0])
+  const path = MD.test(rel) ? paths.resolve(dir, rel) : null
+  if (path) goToFile(path, anchor)
+})
+// Middle-click would otherwise ask for a new window.
+article.addEventListener("auxclick", (e) => {
+  if ((e.target as Element).closest("a")) e.preventDefault()
+})

@@ -1,1 +1,49 @@
-# markdown-desk
+# Markdown Desk
+
+A three-column Markdown editor for the files on your computer: the folder's files, the source, and a live preview. Windows is the main platform; macOS and Linux builds are also made.
+
+![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
+
+- Resize or hide any column. Widths, the last folder and the last file come back next time.
+- Unsaved drafts stay when you switch files, and closing asks before anything is lost.
+- Line endings are kept: a CRLF file is saved as CRLF.
+- If another program changes the open file, it reloads, or you are asked when you have edits of your own.
+- Works offline. The only thing the app loads from the web is an image your own Markdown links to.
+
+## Install
+
+Installers are attached to each [release](https://github.com/joaoecmachado/markdown-desk/releases). They are not signed, so Windows SmartScreen and macOS Gatekeeper will warn the first time.
+
+## Shortcuts
+
+On macOS, use Cmd in place of Ctrl.
+
+| Keys | What happens |
+| --- | --- |
+| Ctrl+O, Ctrl+Shift+O | Open a folder, open a file |
+| Ctrl+P | Quick open: find a file in this folder |
+| Ctrl+N | New file |
+| Ctrl+S, Ctrl+Alt+S | Save, save all |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Show or hide Files, Source, Preview |
+| Alt+Z | Wrap long lines |
+| Tab, Shift+Tab | Indent, outdent |
+| Arrow keys on a divider | Resize; double-click resets |
+
+## Run from source
+
+Needs Node.js 22 or later.
+
+```
+npm install
+npm start                       # builds the page if needed, then opens the app
+npm start -- "C:\path\file.md"  # open a file or folder straight away
+npm run dev                     # with hot reload
+npm test                        # unit tests
+npm run build                   # needed before the smoke test
+npm run test:smoke              # drives the real app
+npm run dist                    # installers for this system, into dist/
+```
+
+## Credits
+
+MIT licensed. Built with Electron, React, [shadcn/ui](https://ui.shadcn.com) (MIT, components copied into `src/components/ui`), Radix UI, CodeMirror 6, marked, DOMPurify, Shiki, Sonner, NumberFlow and Lucide. The Geist fonts are under the SIL Open Font License. The licences of everything bundled are in `renderer/licenses.md` after a build.
