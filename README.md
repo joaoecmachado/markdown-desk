@@ -12,7 +12,15 @@ A three-column Markdown editor for the files on your computer: the folder's file
 
 ## Install
 
-Installers are attached to each [release](https://github.com/joaoecmachado/markdown-desk/releases). They are not signed, so Windows SmartScreen and macOS Gatekeeper will warn the first time.
+Download from the [latest release](https://github.com/joaoecmachado/markdown-desk/releases/latest):
+
+- **Windows:** `Markdown-Desk-Setup` installs the app; `Markdown-Desk-Portable` runs without installing.
+- **Linux:** `.AppImage` or `.deb`.
+- **macOS (Apple silicon):** `.dmg` or `.zip`. These builds have not been tested.
+
+The builds are not signed, so Windows SmartScreen warns about an unknown publisher. Choose **More info**, then **Run anyway**. If that button is missing, right-click the file, choose **Properties**, tick **Unblock** and run it again. On a work computer, ask IT first. macOS also blocks unsigned apps at first; you can allow one in **System Settings → Privacy & Security**.
+
+If you would rather not run an unsigned download, you can run the app from source (below).
 
 ## Shortcuts
 
