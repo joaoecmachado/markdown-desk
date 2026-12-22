@@ -44,7 +44,7 @@ renderer/           build output, not committed
 - **Unsaved work:** per-file drafts survive switching files; a dot marks dirty files; closing with dirty files shows Save all / Don't save / Cancel (native dialog in `main.js`).
 - **External changes:** on window focus the folder list refreshes; an open file changed on disk reloads if clean, or offers "Reload from disk" if dirty.
 - **Paths:** Windows is the primary platform. Path helpers handle `C:\`, UNC roots and `/`; compare paths case-insensitively on win32.
-- **Builds are unsigned** on purpose (no certificates). Do not add signing config.
+- **Builds are unsigned** on purpose (no certificates). Do not add signing config. The Microsoft Store package (`dist/*.appx`) is unsigned too: Microsoft signs it after review. It can't be installed directly, so it is a CI artifact (`markdown-desk-store`) and not part of GitHub releases. Its identity in `package.json` (`build.appx`) comes from Partner Center and must not change; every Store update needs a higher version.
 
 ## Behaviour to preserve (acceptance list)
 
