@@ -32,6 +32,10 @@ jobs:
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: npx electron-builder --publish never
+      - name: Install and open the Store package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/check-store-package.ps1
       - uses: actions/upload-artifact@v7
         if: runner.os == 'Windows'
         with:
@@ -39,3 +43,10 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: markdown-desk-store
+          path: dist/*.appx
+          if-no-files-found: error
+          retention-days: 30

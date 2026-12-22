@@ -71,7 +71,8 @@
     "win": {
       "target": [
         "nsis",
-        "portable"
+        "portable",
+        "appx"
       ]
     },
     "nsis": {
@@ -81,6 +82,20 @@
     },
     "portable": {
       "artifactName": "Markdown-Desk-Portable-${version}.${ext}"
+    },
+    "appx": {
+      "identityName": "Joaoecmachado.MarkdownDesk",
+      "publisher": "CN=D453522E-4D3C-4B31-B304-0D31FE4B9BE2",
+      "publisherDisplayName": "Joaoecmachado",
+      "applicationId": "MarkdownDesk",
+      "displayName": "Markdown Desk",
+      "backgroundColor": "transparent",
+      "languages": [
+        "en-US"
+      ],
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.26100.0",
+      "artifactName": "Markdown-Desk-Store-${version}.${ext}"
     },
     "mac": {
       "target": [
