@@ -140,7 +140,8 @@ export async function openFile(path: string, anchor: string | null = null) {
   const doc = get().docs[k]
   if (!paths.same(path, get().cur)) editor.show(k, doc.draft ?? doc.text)
   set({ cur: doc.path, anchor })
-  if (!doc.untitled) saved.set("file", doc.path)
+  if (doc.untitled) return true // nothing on disk to remember or check
+  saved.set("file", doc.path)
   if (cached) await checkFile(doc.path)
   return true
 }

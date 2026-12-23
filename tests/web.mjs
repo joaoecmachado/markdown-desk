@@ -253,6 +253,7 @@ try {
     await title("over.md - Markdown Desk")
     await page.getByRole("button", { name: "New blank file" }).click()
     await title("Untitled.md - Markdown Desk")
+    await until("editor focus", () => content().evaluate((e) => e.contains(document.activeElement)))
     await page.keyboard.type("new")
     await row("a.md").click()
     await title("a.md - Markdown Desk")
@@ -279,6 +280,7 @@ try {
     await page.getByRole("button", { name: "Theme" }).click()
     await page.getByRole("menuitemradio", { name: "Dark" }).click()
     await until("dark", async () => (await background()) !== light)
+    await page.getByRole("menu").waitFor({ state: "detached" }) // closing it moves the focus
     assert.ok(await page.locator("header svg.lucide-moon").isVisible(), "dark: classes follow too")
     assert.equal(await page.locator("meta[name=theme-color]").getAttribute("content"), "#0a0a0a", "the title bar follows")
   })
