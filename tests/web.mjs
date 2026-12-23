@@ -11,10 +11,15 @@ import { chromium } from "playwright-core"
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" }
 let newer = false // serves the same build as if it were the next version
+let mixed = 0 // from 1: serves the next version's worker with a page from another version, and counts the page's loads
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname)
   const file = path.startsWith("/markdown-desk/") ? join("dist-web", path.slice(15) || "index.html") : ""
   if (!file || !existsSync(file)) return res.writeHead(404).end()
+  if (mixed && /sw\.js$|index\.html$/.test(file)) {
+    if (file.endsWith(".html")) mixed++
+    return res.writeHead(200, { "content-type": TYPES[extname(file)] }).end(readFileSync(file, "utf8").replace('VERSION = "', 'VERSION = "mixed').replace("assets/index-", "assets/other-"))
+  }
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "text/plain" }).end(newer && /sw\.js$|index\.html$/.test(file) ? readFileSync(file, "utf8").replace('VERSION = "', 'VERSION = "next').replace("<head>", '<head><meta name="newer">') : readFileSync(file))
 })
 await new Promise((r) => server.listen(0, "127.0.0.1", r))
@@ -368,7 +373,7 @@ try {
     await title("fresh.md - Markdown Desk")
   })
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  await step("Update ready: keeps unsaved edits if refused, then loads the new version", async () => {
+  await step("Update ready: refuses mixed files, keeps unsaved edits if refused, then loads the new version", async () => {
     const button = page.getByRole("button", { name: "Update ready" })
     const isNew = () => page.evaluate(() => !!document.querySelector("meta[name=newer]"))
     await page.reload() // now it runs from the stored copy
@@ -376,6 +381,14 @@ try {
     await row("fresh.md").click()
     await title("fresh.md - Markdown Desk")
     assert.equal(await button.count(), 0)
+    const stored = () => page.evaluate(() => caches.keys())
+    const before = await stored()
+    mixed = 1
+    await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => true, () => true))
+    await until("a mixed update is refused", async () => mixed > 1 && (await page.evaluate(() => navigator.serviceWorker.ready.then((r) => !r.installing && !r.waiting))))
+    assert.deepEqual(await stored(), before)
+    assert.equal(await button.count(), 0)
+    mixed = 0
     newer = true
     await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => true))
     await button.waitFor()
