@@ -49,7 +49,7 @@ renderer/           build output, not committed
 - A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
 - The installed app draws its own title bar (Window Controls Overlay, `src/web/title-bar.css`) once the person turns it on with the arrow in the title bar.
 - `.github/workflows/pages.yml` publishes to GitHub Pages, only from `main` and only by hand. Pages of the owner's other repositories share the same origin and could read this app's storage, so don't host untrusted code there.
-- Browsers notice a new icon by its file name, so rename `web/logo-*.png` when the logo changes.
+- Browsers notice a new icon by its file name, so rename `web/logo2-*.png` when the logo changes.
 - `tests/web.mjs` replaces the native folder picker, so check real folders by hand.
 
 ## Rules that must keep holding

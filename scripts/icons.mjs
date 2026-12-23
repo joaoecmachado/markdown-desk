@@ -16,8 +16,8 @@ async function draw(file, width, height = width, art = Math.min(width, height), 
 }
 
 await draw("build/icon.png", 1024)
-for (const s of [16, 24, 32, 48, 192, 512]) await draw(`web/logo-${s}.png`, s)
-await draw("web/logo-maskable-512.png", 512, 512, 320, "#fff") // phones may crop this one to a circle
+for (const s of [16, 24, 32, 48, 192, 512]) await draw(`web/logo2-${s}.png`, s)
+await draw("web/logo2-maskable-512.png", 512, 512, 320, "#fff") // phones may crop this one to a circle
 
 const appx = "build/appx/"
 for (const s of [16, 24, 32, 48, 256])
