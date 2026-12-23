@@ -1,7 +1,7 @@
 {
   "name": "markdown-desk",
   "productName": "Markdown Desk",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Three-column Markdown editor for local files",
   "homepage": "https://github.com/joaoecmachado/markdown-desk",
   "repository": {
