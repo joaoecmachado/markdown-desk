@@ -2,13 +2,25 @@
    title bar itself. The top bar then moves up beside the window buttons, and dragging it moves the window. */
 @media (display-mode: window-controls-overlay) {
   #root header {
-    height: max(env(titlebar-area-height, 0px), 2.5rem);
+    height: max(env(titlebar-area-height, 0px), 2rem);
     padding-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
     padding-right: calc(100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100%) + 0.75rem);
     -webkit-app-region: drag;
     user-select: none;
   }
   #root header button { -webkit-app-region: no-drag; }
+}
+/* Beside the window buttons: the same height as the title bar, with controls small enough to sit on their line. */
+@media (display-mode: window-controls-overlay) and (min-width: 780.02px) {
+  #root header { gap: 0.25rem; font-size: 0.8125rem; }
+  #root header button { height: 1.5rem; font-size: 0.75rem; }
+  #root header button[data-size="icon-sm"],
+  #root header button[aria-label="Wrap long lines"] { width: 1.75rem; min-width: 0; padding: 0; }
+  #root header button svg { width: 0.875rem; height: 0.875rem; }
+  #root header [data-slot="toggle-group"] { margin-right: 0.25rem; }
+  #root header [data-slot="toggle-group"] button { padding: 0 0.5rem; }
+  #root header [data-slot="separator"] { height: 1rem; }
+  #root header button:disabled { background: transparent; color: var(--muted-foreground); }
 }
 /* Too narrow to share the row: the buttons go below the title bar. */
 @media (display-mode: window-controls-overlay) and (max-width: 780px) {
