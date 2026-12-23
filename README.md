@@ -10,6 +10,12 @@ A three-column Markdown editor for the files on your computer: the folder's file
 - If another program changes the open file, it reloads, or you are asked when you have edits of your own.
 - Works offline. The only thing the app loads from the web is an image your own Markdown links to.
 
+## Use it in the browser
+
+Open **[joaoecmachado.github.io/markdown-desk](https://joaoecmachado.github.io/markdown-desk/)** in Microsoft Edge or Google Chrome on a computer. Nothing to download. Your files stay on your computer, and it works offline after the first visit. To keep it as an app, use the install icon in the address bar.
+
+It differs from the desktop app in a few ways: New file is Alt+N, you can't go above the folder you picked, and the browser may ask for access to the folder again after a restart. Firefox and Safari can't open folders for a web page.
+
 ## Install
 
 | System | Download version 2.0.0 |
