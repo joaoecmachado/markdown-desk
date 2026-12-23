@@ -1,4 +1,4 @@
-import { FilePenLine, Monitor, Moon, Search, Sun, WrapText } from "lucide-react"
+import { FilePenLine, House, Monitor, Moon, Search, Sun, WrapText } from "lucide-react"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +13,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { ThemeMode } from "@/mdDesk"
 import {
-  COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+  closeFolder, COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
 } from "@/store"
 
 const NAMES: Record<Column, string> = { files: "Files", source: "Source", preview: "Preview" }
@@ -29,6 +29,13 @@ export function TopBar() {
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+      {(dir || cur) && (
+        <Tip label={dir ? "Close folder" : "Home screen"}>
+          <Button variant="ghost" size="icon-sm" aria-label={dir ? "Close folder" : "Home screen"} onClick={closeFolder}>
+            <House />
+          </Button>
+        </Tip>
+      )}
       <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
         <h1 className="truncate font-medium" title={cur ?? undefined}>
           {cur ? paths.base(cur) : "Markdown Desk"}

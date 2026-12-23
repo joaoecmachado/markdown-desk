@@ -11,7 +11,7 @@
   #root header button { -webkit-app-region: no-drag; }
 }
 /* Too narrow to share the row: the buttons go below the title bar. */
-@media (display-mode: window-controls-overlay) and (max-width: 740px) {
+@media (display-mode: window-controls-overlay) and (max-width: 780px) {
   #root header {
     height: calc(env(titlebar-area-height, 0px) + 3rem);
     padding: env(titlebar-area-height, 0px) 0.75rem 0;

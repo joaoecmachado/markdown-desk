@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { FolderOpen } from "lucide-react"
 import { Columns } from "@/components/columns"
 import { NewFileDialog } from "@/components/new-file-dialog"
@@ -10,7 +10,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Kbd } from "@/components/ui/kbd"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { connect, mod, newBlank, newFileKeys, pickFile, pickFolder, reopen, start, useDesk } from "@/store"
+import { connect, dirtyDocs, goToFile, mod, newBlank, newFileKeys, pickFile, paths, pickFolder, reopen, start, useDesk } from "@/store"
 
 let started = false
 
@@ -41,6 +41,8 @@ export function App() {
 
 function Welcome() {
   const last = useDesk((s) => s.reopen)
+  const docs = useDesk((s) => s.docs)
+  const unsaved = useMemo(() => dirtyDocs(useDesk.getState()), [docs])
   return (
     <Empty>
       <EmptyHeader>
@@ -66,6 +68,17 @@ function Welcome() {
             New file <Kbd>{newFileKeys}</Kbd>
           </Button>
         </div>
+        {unsaved.length > 0 && (
+          <section aria-label="Unsaved files" className="mt-2 grid w-full max-w-sm gap-1">
+            <h2 className="text-xs font-medium text-muted-foreground">Unsaved files</h2>
+            {unsaved.map((d) => (
+              <Button key={d.path} variant="ghost" size="sm" title={d.path} className="min-w-0" onClick={() => goToFile(d.path)}>
+                <span className="truncate">{paths.base(d.path)}</span>
+                <span className="size-2 shrink-0 rounded-full bg-foreground" aria-hidden />
+              </Button>
+            ))}
+          </section>
+        )}
       </EmptyContent>
     </Empty>
   )

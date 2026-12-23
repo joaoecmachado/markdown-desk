@@ -292,6 +292,10 @@ const bridge: MdDesk = {
       if (granted) roots.set(last.name, last.handle)
       return { path: "/" + last.name, name: last.name, granted }
     },
+    async forgetLastFolder() {
+      remembered = ""
+      await db("readwrite", (s) => s.delete("folder")).catch(() => {})
+    },
     async allowLastFolder() {
       const last = await recall()
       if (!last || (await last.handle.requestPermission({ mode: "readwrite" })) !== "granted") return false

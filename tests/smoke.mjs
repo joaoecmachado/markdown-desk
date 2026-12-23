@@ -179,6 +179,15 @@ try {
     await page.getByRole("button", { name: "blank.md", exact: true }).click()
     await title("blank.md - Markdown Desk")
   })
+  await step("Close folder goes home, and a file opens its folder again", async () => {
+    await menu("close-folder")
+    await page.getByText("Open a folder to start").waitFor()
+    await title("Markdown Desk")
+    await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }) }, file("blank.md"))
+    await menu("open-file")
+    await title("blank.md - Markdown Desk")
+    await page.getByRole("button", { name: "a.md", exact: true }).waitFor()
+  })
   await step("new file: adds .md, refuses duplicates and bad names", async () => {
     await menu("new-file")
     const name = page.getByLabel("File name")

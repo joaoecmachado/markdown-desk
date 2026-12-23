@@ -117,6 +117,17 @@ export async function openDir(dir: string, { silent = false } = {}) {
   }
 }
 
+/** Back to the home screen. Unsaved edits are kept and listed there. */
+export async function closeFolder() {
+  dirTurn++ // anything still opening is dropped
+  fileTurn++
+  editor.show(null, "")
+  set({ dir: "", listing: { dirs: [], files: [] }, cur: null, anchor: null, dialog: null })
+  saved.set("dir", null)
+  saved.set("file", null)
+  if (!get().reopen) await web?.forgetLastFolder()
+}
+
 /* ---------- Files ---------- */
 async function read(path: string): Promise<Doc> {
   const [raw, st] = await Promise.all([desk.fs.readFile(path, "utf8"), desk.fs.stat(path)])
@@ -340,6 +351,7 @@ const MENU: Record<string, () => unknown> = {
   "new-file": () => (get().dir ? setDialog("new-file") : newBlank()),
   "open-folder": pickFolder,
   "open-file": pickFile,
+  "close-folder": closeFolder,
   "quick-open": () => setDialog("quick-open"),
   save: () => saveFile(),
   "save-all": saveAll,

@@ -33,6 +33,7 @@ export interface MdDesk {
     lastFolder(): Promise<{ path: string; name: string; granted: boolean } | null>
     /** Must run from a click: the browser asks the person. */
     allowLastFolder(): Promise<boolean>
+    forgetLastFolder(): Promise<void>
   }
 }
 

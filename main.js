@@ -126,6 +126,7 @@ function buildMenu() {
       sep,
       item('Open Folder…', 'open-folder', 'CmdOrCtrl+O'),
       item('Open File…', 'open-file', 'CmdOrCtrl+Shift+O'),
+      item('Close Folder', 'close-folder'),
       item('Quick Open…', 'quick-open', 'CmdOrCtrl+P'),
       sep,
       item('Save', 'save', 'CmdOrCtrl+S'),
