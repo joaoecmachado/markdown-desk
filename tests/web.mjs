@@ -53,7 +53,8 @@ async function launch() {
       },
       next: null,
     }
-    window.showDirectoryPicker = async () => {
+    window.showDirectoryPicker = async (o) => {
+      test.startIn = o.startIn?.name
       if (!test.next) throw new DOMException("cancelled", "AbortError")
       return at(test.next.split("/"))
     }
@@ -85,7 +86,11 @@ const until = async (what, fn) => {
   throw new Error(`Timed out: ${what} (last: ${last})`)
 }
 const step = async (name, fn) => {
-  try { await fn(); console.log("ok   " + name) }
+  try {
+    await fn()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, "the window itself never scrolls")
+    console.log("ok   " + name)
+  }
   catch (e) {
     console.log("FAIL " + name)
     if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT }).catch(() => {})
@@ -243,6 +248,29 @@ try {
     await key("Enter")
     await page.getByText(/open a folder first/).waitFor()
     await key("Escape")
+    await content().click()
+    await page.keyboard.type("moved ")
+    const show = page.getByRole("button", { name: "Show its folder" })
+    await show.click() // the picker is cancelled
+    await until("picker", () => page.evaluate(() => test.startIn === "single.md"))
+    await page.evaluate(() => (test.next = "one/Notes/sub"))
+    await show.click()
+    await page.getByText(/it isn't in "sub", so pick the folder that holds it/).waitFor()
+    await page.evaluate(() => (test.next = "two"))
+    await show.click()
+    await row("Notes").waitFor()
+    assert.equal(await page.evaluate(() => test.startIn), "single.md")
+    await title("● single.md - Markdown Desk")
+    assert.equal(await show.count(), 0)
+    assert.equal(await row("single.md Unsaved changes").getAttribute("aria-current"), "true")
+    await content().click()
+    await key("Control+z")
+    await until("undone", async () => !(await content().innerText()).includes("moved "))
+    await key("Control+y")
+    await until("redone", async () => (await content().innerText()).includes("moved "))
+    await key("Control+s")
+    await title("single.md - Markdown Desk")
+    assert.ok((await read("two/single.md")).includes("moved "))
     await pick("one/Notes/sub/c.md", "Control+Shift+o")
     await title("c.md - Markdown Desk")
     await page.getByRole("button", { name: "Parent folder" }).click()
@@ -378,6 +406,14 @@ try {
     await page.locator("article h1#hello").waitFor()
     assert.ok(await page.locator("header svg.lucide-moon").isVisible())
   })
+  await step("a file from a folder used before opens in that folder", async () => {
+    await pick("two/single.md", "Control+Shift+o")
+    await title("single.md - Markdown Desk")
+    await row("Notes").waitFor()
+    await pick("one/Notes/a.md", "Control+Shift+o")
+    await title("a.md - Markdown Desk")
+    await row("fresh.md").waitFor()
+  })
   await context.addInitScript(() => {
     let state = "prompt"
     FileSystemHandle.prototype.queryPermission = async () => state
@@ -387,6 +423,18 @@ try {
     await page.reload()
     await page.getByRole("button", { name: "Reopen Notes" }).click()
     await title("a.md - Markdown Desk")
+  })
+  await step("a folder used before needs one click when the browser wants to ask, and no picker", async () => {
+    await page.reload()
+    await page.getByRole("button", { name: "Reopen Notes" }).waitFor()
+    await pick("two/single.md", "Control+Shift+o")
+    await page.evaluate(() => (test.next = null))
+    await page.getByRole("button", { name: "Show its folder" }).click()
+    await row("Notes").waitFor()
+    await title("single.md - Markdown Desk")
+    await pick("one/Notes/a.md", "Control+Shift+o")
+    await title("a.md - Markdown Desk")
+    await row("fresh.md").waitFor()
   })
   await step("a refused save says so and keeps the edit", async () => {
     await page.reload()

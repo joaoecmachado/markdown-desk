@@ -114,6 +114,7 @@ export async function openDir(dir: string, { silent = false } = {}) {
     if (turn !== dirTurn) return false
     set({ dir, listing })
     saved.set("dir", dir)
+    await settle()
     return true
   } catch (e) {
     if (!silent) fail(`Can't open ${dir}: ${explain(e)}.`)
@@ -341,6 +342,29 @@ export const clearAnchor = () => set({ anchor: null })
 
 /* ---------- Menu, window and start ---------- */
 const from = () => get().dir || undefined
+/** Files opened on their own move into the folder that turns out to hold them, with their edits and undo. */
+async function settle() {
+  if (!web) return
+  for (const { path: old } of Object.values(get().docs)) {
+    if (!paths.same(paths.parent(old), web.loose)) continue
+    const path = await web.settle(old)
+    if (!path) continue
+    const [from, to] = [paths.key(old), paths.key(path)]
+    editor.rename(from, to)
+    if (paths.same(old, get().cur)) saved.set("file", path)
+    set((s) => {
+      const { [from]: doc, ...docs } = s.docs
+      docs[to] = { ...doc, path }
+      return { docs, cur: paths.same(old, s.cur) ? path : s.cur }
+    })
+  }
+}
+export async function showFolder() {
+  const { cur } = get()
+  if (!cur) return
+  const path = await web!.folderOf(cur).catch((e) => void fail(`Can't show the folder of ${paths.base(cur)}: ${explain(e)}.`))
+  if (path) await goToFile(path)
+}
 export async function pickFolder() {
   const p = await desk.pickFolder(from()).catch((e) => void fail(`Can't open the folder: ${explain(e)}.`))
   if (p) await openPath(p)

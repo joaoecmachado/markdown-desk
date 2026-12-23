@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react"
-import { ArrowUp, FilePlus, FileText, Folder, Pencil, RefreshCw } from "lucide-react"
+import { ArrowUp, FilePlus, FileText, Folder, FolderOpen, Pencil, RefreshCw } from "lucide-react"
 import { Tip } from "@/components/tip"
 import {
   Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
-import { desk, newFileKeys, openDir, openFile, openPath, paths, pickFolder, reopen, reveal, setDialog, untitledDocs, useDesk } from "@/store"
+import { desk, newFileKeys, openDir, openFile, openPath, paths, pickFolder, reopen, reveal, setDialog, showFolder, untitledDocs, useDesk } from "@/store"
 
 const has = (name: string, q: string) => name.toLowerCase().includes(q)
 
@@ -82,7 +82,7 @@ function OpenFolder() {
           <Button variant="ghost" size="icon-xs" aria-label="Refresh" onClick={() => openDir(dir)}><RefreshCw /></Button>
         </Tip>
       </div>
-      <PathRow key={dir} dir={dir} />
+      {dir === desk.web?.loose ? <LooseHint /> : <PathRow key={dir} dir={dir} />}
       <div className="px-2 pb-1">
         <Input type="search" placeholder="Filter" aria-label="Filter files" spellCheck={false} className="h-8"
           value={filter} onChange={(e) => setFilter(e.target.value)} />
@@ -125,6 +125,17 @@ function OpenFolder() {
         </div>
       </ScrollArea>
     </section>
+  )
+}
+
+/** The browser hands over a file without its folder. */
+function LooseHint() {
+  const inside = useDesk((s) => !!s.cur && paths.same(paths.parent(s.cur), s.dir))
+  return (
+    <div className="grid justify-items-start gap-2 px-3 pt-1 pb-3 text-muted-foreground">
+      <p>The browser opened the file without its folder.</p>
+      {inside && <Button size="sm" variant="outline" onClick={showFolder}><FolderOpen />Show its folder</Button>}
+    </div>
   )
 }
 

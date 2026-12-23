@@ -27,7 +27,8 @@ export function App() {
 
   return (
     <TooltipProvider delayDuration={400}>
-      <div className="flex h-full flex-col">
+      {/* Clipped, so that nothing inside can scroll the whole window. */}
+      <div className="relative flex h-full flex-col overflow-clip">
         <TopBar />
         {empty ? ready ? <Welcome /> : <div className="flex-1" /> : <Columns />}
         <StatusBar />

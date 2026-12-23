@@ -8,7 +8,7 @@ type Asks = { queryPermission(m: Mode): Promise<PermissionState>; requestPermiss
 type Dir = FileSystemDirectoryHandle & Asks & { values(): AsyncIterable<Dir | File_> }
 type File_ = FileSystemFileHandle & Asks
 type Picker = Window & {
-  showDirectoryPicker(o: { id: string; mode: "readwrite" }): Promise<Dir>
+  showDirectoryPicker(o: { id?: string; mode: "readwrite"; startIn?: File_ }): Promise<Dir>
   showOpenFilePicker(o: object): Promise<File_[]>
   showSaveFilePicker(o: object): Promise<File_>
   launchQueue?: { setConsumer(fn: (p: { files?: readonly (Dir | File_)[] }) => void): void }
@@ -87,19 +87,32 @@ async function write(path: string, data: string, create: boolean) {
 /** The name a handle is listed under. The same folder keeps its name; another one with that name gets a number. */
 async function register<H extends Dir | File_>(map: Map<string, H>, handle: H) {
   for (const [name, h] of map) if (await h.isSameEntry(handle)) return map.set(name, handle) && name
+  // The last folder's name stays free for it, even before the browser allows it again: saved paths start with it.
+  const last = (map as unknown) === roots ? await recall() : undefined
+  if (last && (await last.handle.isSameEntry(handle))) return map.set(last.name, handle) && last.name
   const [, stem, ext] = /^(.+?)(\.[^.]+)?$/.exec(handle.name) ?? ["", handle.name || "Folder", ""]
   let name = stem + (ext ?? "")
-  for (let n = 2; map.has(name) || name === LOOSE; n++) name = `${stem} (${n})${ext ?? ""}`
+  for (let n = 2; map.has(name) || name === LOOSE || name === last?.name; n++) name = `${stem} (${n})${ext ?? ""}`
   map.set(name, handle)
   return name
 }
 async function adopt(handle: Dir | File_): Promise<string> {
   if (handle.kind === "directory") return "/" + (await register(roots, handle as Dir))
+  const path = await inRoots(handle)
+  if (path) return path
+  const known = await knownFolder(handle)
+  if (known && (await known.queryPermission({ mode: "readwrite" })) === "granted") {
+    await register(roots, known)
+    return (await inRoots(handle))!
+  }
+  return `/${LOOSE}/${await register(loose, handle as File_)}`
+}
+async function inRoots(handle: Dir | File_) {
   for (const [name, root] of roots) {
     const inside = await root.resolve(handle)
     if (inside) return ["", name, ...inside].join("/")
   }
-  return `/${LOOSE}/${await register(loose, handle as File_)}`
+  return null
 }
 const picked = async (ask: () => Promise<Dir | File_>) => {
   try {
@@ -127,7 +140,18 @@ function db<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
     }
   })
 }
-const remember = (last: Last) => db("readwrite", (s) => s.put(last, "folder"))
+async function remember(last: Last) {
+  await db("readwrite", (s) => s.put(last, "folder"))
+  const others: Dir[] = []
+  for (const h of await folders()) if (!(await h.isSameEntry(last.handle))) others.push(h)
+  await db("readwrite", (s) => s.put([last.handle, ...others].slice(0, 20), "folders"))
+}
+/** Folders shown before, newest first: a file opened on its own is shown in one of these if it is there. */
+const folders = () => db<Dir[] | undefined>("readonly", (s) => s.get("folders")).then((f) => f ?? [], () => [])
+async function knownFolder(file: Dir | File_) {
+  for (const h of await folders()) if (await h.resolve(file).catch(() => null)) return h
+  return null
+}
 const recall = () => db<Last | undefined>("readonly", (s) => s.get("folder")).catch(() => undefined)
 
 /* ---------- Theme: the CSS follows prefers-color-scheme, so a fixed theme switches those rules on or off ---------- */
@@ -287,6 +311,32 @@ const bridge: MdDesk = {
     async pathForDrop(item) {
       const h = await (item as DataTransferItem & { getAsFileSystemHandle(): Promise<Dir | File_ | null> }).getAsFileSystemHandle()
       return h && adopt(h)
+    },
+    loose: "/" + LOOSE,
+    async folderOf(path) {
+      const file = await fileAt(path)
+      const known = await knownFolder(file)
+      let dir = known
+      if (known) {
+        if ((await known.requestPermission({ mode: "readwrite" })) !== "granted") return null
+      } else {
+        try {
+          dir = await w.showDirectoryPicker({ mode: "readwrite", startIn: file })
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return null
+          throw e
+        }
+        if (!(await dir.resolve(file))) throw new Error(`it isn't in "${dir.name}", so pick the folder that holds it`)
+      }
+      await register(roots, dir!)
+      return inRoots(file)
+    },
+    async settle(path) {
+      const name = split(path)[1]
+      const file = loose.get(name)
+      const now = file && (await inRoots(file))
+      if (now) loose.delete(name)
+      return now || null
     },
     async lastFolder() {
       const last = await recall()

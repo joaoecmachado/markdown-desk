@@ -15,7 +15,7 @@ A three-column Markdown editor for the files on your computer: the folder's file
 
 Open **[joaoecmachado.github.io/markdown-desk](https://joaoecmachado.github.io/markdown-desk/)** in Microsoft Edge or Google Chrome on a computer. Nothing to download. Your files stay on your computer, and it works offline after the first visit. To keep it as an app, use the install icon in the address bar.
 
-It differs from the desktop app in a few ways: New file is Alt+N, you can't go above the folder you picked, and the browser may ask for access to the folder again after a restart. Firefox and Safari can't open folders for a web page.
+It differs from the desktop app in a few ways: New file is Alt+N, you can't go above the folder you picked, a file opened on its own needs one click to show its folder, and the browser may ask for access to the folder again after a restart. Firefox and Safari can't open folders for a web page.
 
 ## Install
 

@@ -30,6 +30,12 @@ export interface MdDesk {
   /** Only in the web version, where the browser hands out folders one by one and may ask again after a restart. */
   web?: {
     pathForDrop(item: DataTransferItem): Promise<string | null>
+    /** Files opened without their folder are listed under this made-up path. */
+    loose: string
+    /** Finds the folder of such a file, asking the person if needed, and returns the file's path in it. Must run from a click. */
+    folderOf(path: string): Promise<string | null>
+    /** The file's path in an open folder, once there is one. The old path stops working. */
+    settle(path: string): Promise<string | null>
     lastFolder(): Promise<{ path: string; name: string; granted: boolean } | null>
     /** Must run from a click: the browser asks the person. */
     allowLastFolder(): Promise<boolean>
