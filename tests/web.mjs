@@ -340,6 +340,8 @@ try {
     await page.getByPlaceholder("Open a file in this folder").fill("frsh")
     await key("Enter")
     await title("fresh.md - Markdown Desk")
+    const middle = await page.getByLabel("Columns shown").evaluate((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 - innerWidth / 2 })
+    assert.ok(Math.abs(middle) < 1, `the column switch is ${middle}px off the middle`)
     await key("Control+2")
     await until("source hidden", async () => (await content().count()) === 0)
     await key("Control+2")
