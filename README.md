@@ -19,12 +19,12 @@ It differs from the desktop app in a few ways: New file is Alt+N, you can't go a
 
 ## Install
 
-| System | Download version 2.0.0 |
+| System | Download version 2.1.0 |
 | --- | --- |
-| Windows, installs the app | [Markdown-Desk-Setup-2.0.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/Markdown-Desk-Setup-2.0.0.exe) |
-| Windows, runs without installing | [Markdown-Desk-Portable-2.0.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/Markdown-Desk-Portable-2.0.0.exe) |
-| Linux | [Markdown.Desk-2.0.0.AppImage](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/Markdown.Desk-2.0.0.AppImage) |
-| Linux (Debian, Ubuntu) | [markdown-desk_2.0.0_amd64.deb](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/markdown-desk_2.0.0_amd64.deb) |
+| Windows, installs the app | [Markdown-Desk-Setup-2.1.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.1.0/Markdown-Desk-Setup-2.1.0.exe) |
+| Windows, runs without installing | [Markdown-Desk-Portable-2.1.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.1.0/Markdown-Desk-Portable-2.1.0.exe) |
+| Linux | [Markdown.Desk-2.1.0.AppImage](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.1.0/Markdown.Desk-2.1.0.AppImage) |
+| Linux (Debian, Ubuntu) | [markdown-desk_2.1.0_amd64.deb](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.1.0/markdown-desk_2.1.0_amd64.deb) |
 
 There is no macOS download yet; run the app from source instead (below).
 
