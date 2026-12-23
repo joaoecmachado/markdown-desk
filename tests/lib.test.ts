@@ -90,6 +90,6 @@ describe("feedback links", () => {
     const q = new URL(makeLinks("2.0.0 web (1a2b3c4)", "Windows, Microsoft Edge 143")["report-bug"]).searchParams
     expect(Object.fromEntries(q)).toEqual({ template: "bug.yml", version: "2.0.0 web (1a2b3c4)", system: "Windows, Microsoft Edge 143" })
     const form = readFileSync(".github/ISSUE_TEMPLATE/bug.yml", "utf8")
-    for (const id of ["version", "system"]) expect(form).toContain(`id: ${id}\n`)
+    for (const id of ["version", "system"]) expect(form).toMatch(new RegExp(`id: ${id}\\r?\\n`))
   })
 })
