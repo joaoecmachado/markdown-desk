@@ -12,13 +12,18 @@ A three-column Markdown editor for the files on your computer: the folder's file
 
 ## Install
 
-Download from the [latest release](https://github.com/joaoecmachado/markdown-desk/releases/latest):
+| System | Download version 2.0.0 |
+| --- | --- |
+| Windows, installs the app | [Markdown-Desk-Setup-2.0.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/Markdown-Desk-Setup-2.0.0.exe) |
+| Windows, runs without installing | [Markdown-Desk-Portable-2.0.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/Markdown-Desk-Portable-2.0.0.exe) |
+| Linux | [Markdown.Desk-2.0.0.AppImage](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/Markdown.Desk-2.0.0.AppImage) |
+| Linux (Debian, Ubuntu) | [markdown-desk_2.0.0_amd64.deb](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.0.0/markdown-desk_2.0.0_amd64.deb) |
 
-- **Windows:** `Markdown-Desk-Setup` installs the app; `Markdown-Desk-Portable` runs without installing.
-- **Linux:** `.AppImage` or `.deb`.
-- **macOS (Apple silicon):** `.dmg` or `.zip`. These builds have not been tested.
+There is no macOS download yet; run the app from source instead (below).
 
-The builds are not signed, so Windows SmartScreen warns about an unknown publisher. Choose **More info**, then **Run anyway**. If that button is missing, right-click the file, choose **Properties**, tick **Unblock** and run it again. On a work computer, ask IT first. macOS also blocks unsigned apps at first; you can allow one in **System Settings → Privacy & Security**.
+These files are also on the [release page](https://github.com/joaoecmachado/markdown-desk/releases/latest), under **Assets**. The "Source code" files there contain the code, not the app.
+
+The builds are not signed, so Windows SmartScreen warns about an unknown publisher. Choose **More info**, then **Run anyway**. If that button is missing, right-click the file, choose **Properties**, tick **Unblock** and run it again. On a work computer, ask IT first.
 
 If you would rather not run an unsigned download, you can run the app from source (below).
 
