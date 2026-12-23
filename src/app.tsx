@@ -10,14 +10,14 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Kbd } from "@/components/ui/kbd"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { connect, mod, pickFile, pickFolder, reopen, start, useDesk } from "@/store"
+import { connect, mod, newBlank, newFileKeys, pickFile, pickFolder, reopen, start, useDesk } from "@/store"
 
 let started = false
 
 export function App() {
   const ready = useDesk((s) => s.ready)
   const theme = useDesk((s) => s.theme)
-  const empty = useDesk((s) => !s.dir)
+  const empty = useDesk((s) => !s.dir && !s.cur)
   useEffect(() => {
     const off = connect()
     if (!started) start()
@@ -50,10 +50,10 @@ function Welcome() {
         <EmptyTitle>Open a folder to start</EmptyTitle>
         <EmptyDescription>
           Markdown Desk lists the .md files in a folder, with the source and a live preview beside them. You can also
-          drop a file or folder here.
+          drop a file or folder here, or start with a blank file.
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
+      <EmptyContent className="max-w-lg">
         <div className="flex flex-wrap justify-center gap-2">
           {last && <Button onClick={reopen}>Reopen {last}</Button>}
           <Button variant={last ? "outline" : "default"} onClick={pickFolder}>
@@ -61,6 +61,9 @@ function Welcome() {
           </Button>
           <Button variant="outline" onClick={pickFile}>
             Open file
+          </Button>
+          <Button variant="outline" onClick={newBlank}>
+            New file <Kbd>{newFileKeys}</Kbd>
           </Button>
         </div>
       </EmptyContent>

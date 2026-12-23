@@ -105,6 +105,14 @@ export const editor = {
     scrollTop = reuse?.top ?? 0
     scroller.scrollTop = scrollTop
   },
+  /** A new file got its name: its undo history moves along. */
+  rename(from: string, to: string) {
+    const state = kept.get(from)
+    kept.delete(from)
+    kept.delete(to)
+    if (current === from) current = to
+    else if (state) kept.set(to, state)
+  },
   /** New content for the file on screen; keeps the cursor, the scroll position and undo. */
   replace(text: string) {
     const top = scroller.scrollTop

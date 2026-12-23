@@ -1,4 +1,4 @@
-import { Monitor, Moon, Search, Sun, WrapText } from "lucide-react"
+import { FilePenLine, Monitor, Moon, Search, Sun, WrapText } from "lucide-react"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +13,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { ThemeMode } from "@/mdDesk"
 import {
-  COLUMNS, docOf, isDirty, mac, mod, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+  COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
 } from "@/store"
 
 const NAMES: Record<Column, string> = { files: "Files", source: "Source", preview: "Preview" }
@@ -35,6 +35,11 @@ export function TopBar() {
         </h1>
         {dirty && <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />}
       </div>
+      <Tip label="New blank file">
+        <Button variant="ghost" size="icon-sm" aria-label="New blank file" onClick={newBlank}>
+          <FilePenLine />
+        </Button>
+      </Tip>
       <Tip label="Quick open" keys={mod + "P"}>
         <Button variant="ghost" size="icon-sm" aria-label="Quick open" disabled={!dir} onClick={() => setDialog("quick-open")}>
           <Search />

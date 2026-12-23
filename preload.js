@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('mdDesk', {
   homedir: call('homedir'),
   pickFolder: call('pickFolder'),
   pickFile: call('pickFile'),
+  pickNewFile: call('pickNewFile'),
   reveal: call('reveal'),
   initialPath: call('initialPath'),
   getTheme: call('getTheme'),

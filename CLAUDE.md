@@ -62,7 +62,7 @@ renderer/           build output, not committed
 ## Behaviour to preserve (acceptance list)
 
 1. Open folder (Ctrl+O), open file (Ctrl+Shift+O), command-line path, "Open with", second instance, drag-and-drop of a file or folder.
-2. Files column: filter box, folder path (breadcrumb; the pencil turns it into a field + Go), parent-folder button, refresh, new file (Ctrl+N, adds `.md`, refuses duplicates and illegal characters), subfolders navigable.
+2. Files column: filter box, folder path (breadcrumb; the pencil turns it into a field + Go), parent-folder button, refresh, new file (Ctrl+N, adds `.md`, refuses duplicates and illegal characters), subfolders navigable. A blank file (top bar, welcome screen, or Ctrl+N with no folder) starts without a name and asks for a place at the first save; until then it is listed under "Not saved yet".
 3. Source: line numbers, Markdown highlighting, list continuation on Enter, Tab / Shift+Tab indent, wrap toggle (Alt+Z).
 4. Preview: GFM tables, task lists, fenced code, front matter shown as a block, heading anchors, `[x](other.md)` opens that file in the app, web links open in the default browser, local images via the bridge (8 MB cap), remote images allowed.
 5. Proportional scroll sync between source and preview.

@@ -9,9 +9,11 @@ type File_ = FileSystemFileHandle & Asks
 type Picker = Window & {
   showDirectoryPicker(o: { id: string; mode: "readwrite" }): Promise<Dir>
   showOpenFilePicker(o: object): Promise<File_[]>
+  showSaveFilePicker(o: object): Promise<File_>
   launchQueue?: { setConsumer(fn: (p: { files?: readonly (Dir | File_)[] }) => void): void }
 }
 const w = window as unknown as Picker
+const MARKDOWN = [{ description: "Markdown", accept: { "text/markdown": [".md", ".markdown", ".mdx"] } }]
 
 /** Single files opened without their folder are listed under this name. */
 const LOOSE = "Opened files"
@@ -192,6 +194,7 @@ const bridge: MdDesk = {
     readdir: coded(async (path) => {
       const entry = (name: string, isDirectory: boolean) => ({ name, isDirectory, isFile: !isDirectory, isSymbolicLink: false })
       const parts = split(path)
+      if (parts[0] === LOOSE && !loose.size) throw missing() // after a restart
       if (parts[0] === LOOSE) return [...loose.keys()].map((n) => entry(n, false))
       const out = []
       for await (const h of (await dirAt(parts)).values()) out.push(entry(h.name, h.kind === "directory"))
@@ -244,8 +247,13 @@ const bridge: MdDesk = {
   pickFile: () =>
     picked(async () => (await w.showOpenFilePicker({
       id: "file",
-      types: [{ description: "Markdown", accept: { "text/markdown": [".md", ".markdown", ".mdx"] } }],
+      types: MARKDOWN,
     }))[0]),
+  pickNewFile: (name) =>
+    picked(() => w.showSaveFilePicker({ id: "file", suggestedName: name, types: MARKDOWN, excludeAcceptAllOption: true }).catch((e) => {
+      // Save all with several new files: the browser opens one dialog per key press or click.
+      throw e.name === "SecurityError" ? new Error("the browser asks for one new file at a time, so save it again") : e
+    })),
   reveal: async () => {},
   initialPath: async () => null,
   getTheme: async () => savedTheme(),

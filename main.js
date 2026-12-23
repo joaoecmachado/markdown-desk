@@ -199,6 +199,16 @@ function registerBridge() {
     const r = await dialog.showOpenDialog(win, { defaultPath: from || undefined, properties: ['openFile'], filters: [{ name: 'Markdown', extensions: MARKDOWN }] });
     return r.canceled ? null : r.filePaths[0];
   });
+  handle('pickNewFile', async (name, from) => {
+    const file = path.basename(text(name, 'name'));
+    const r = await dialog.showSaveDialog(win, { defaultPath: from ? path.join(absolute(from), file) : file, filters: [{ name: 'Markdown', extensions: MARKDOWN }] });
+    if (r.canceled || !r.filePath) return null;
+    if (MARKDOWN.includes(path.extname(r.filePath).slice(1).toLowerCase())) return r.filePath;
+    // The dialog asked about the typed name only, so the name with .md must be free.
+    const p = `${r.filePath}.md`;
+    if (fs.existsSync(p)) throw new Error(`EEXIST: ${p}`);
+    return p;
+  });
   handle('reveal', async (p) => shell.showItemInFolder(absolute(p)));
   handle('initialPath', async () => { pageReady = true; const p = pendingPath; pendingPath = null; return p; });
   handle('getTheme', async () => nativeTheme.themeSource);

@@ -16,6 +16,8 @@ export interface MdDesk {
   homedir(): Promise<string>
   pickFolder(from?: string): Promise<string | null>
   pickFile(from?: string): Promise<string | null>
+  /** Asks where to save a new file and returns the path. The system asks before an existing file is replaced. */
+  pickNewFile(name: string, from?: string): Promise<string | null>
   reveal(path: string): Promise<void>
   initialPath(): Promise<string | null>
   getTheme(): Promise<ThemeMode>

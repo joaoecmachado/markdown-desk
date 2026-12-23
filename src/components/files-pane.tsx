@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { ArrowUp, FilePlus, FileText, Folder, Pencil, RefreshCw } from "lucide-react"
 import { Tip } from "@/components/tip"
 import {
@@ -10,11 +10,52 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
-import { desk, newFileKeys, openDir, openFile, openPath, paths, reveal, setDialog, useDesk } from "@/store"
+import { desk, newFileKeys, openDir, openFile, openPath, paths, pickFolder, reopen, reveal, setDialog, untitledDocs, useDesk } from "@/store"
 
 const has = (name: string, q: string) => name.toLowerCase().includes(q)
 
+const Unsaved = () => <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />
+
+/** Blank files that were never saved. They are in no folder, so they are listed above it. */
+function NewFiles() {
+  const docs = useDesk((s) => s.docs)
+  const cur = useDesk((s) => s.cur)
+  const list = useMemo(() => untitledDocs(useDesk.getState()), [docs, cur])
+  if (!list.length) return null
+  return (
+    <>
+      <h2 className="px-2 pt-1 pb-1 text-xs font-medium text-muted-foreground">Not saved yet</h2>
+      <ul aria-label="New files" className="pb-2">
+        {list.map((d) => (
+          <Row key={d.path} path={d.path} current={paths.same(d.path, cur)} icon={<FileText />} isNew onOpen={() => openFile(d.path)}>
+            <span className="min-w-0 flex-1 truncate">{d.path}</span>
+            {d.draft != null && <Unsaved />}
+          </Row>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 export function FilesPane() {
+  return useDesk((s) => s.dir) ? <OpenFolder /> : <NoFolder />
+}
+
+function NoFolder() {
+  const last = useDesk((s) => s.reopen)
+  return (
+    <section aria-label="Files" className="h-full overflow-auto p-2">
+      <NewFiles />
+      <div className="grid justify-items-start gap-2 px-2 pt-1 text-muted-foreground">
+        <p>No folder open.</p>
+        {last && <Button size="sm" variant="outline" className="max-w-full" onClick={reopen}><span className="truncate">Reopen {last}</span></Button>}
+        <Button size="sm" variant="outline" onClick={pickFolder}>Open folder</Button>
+      </div>
+    </section>
+  )
+}
+
+function OpenFolder() {
   const dir = useDesk((s) => s.dir)
   const { files, dirs } = useDesk((s) => s.listing)
   const cur = useDesk((s) => s.cur)
@@ -34,8 +75,8 @@ export function FilesPane() {
             <ArrowUp />
           </Button>
         </Tip>
-        <Tip label="New file" keys={newFileKeys}>
-          <Button variant="ghost" size="icon-xs" aria-label="New file" onClick={() => setDialog("new-file")}><FilePlus /></Button>
+        <Tip label="New file in this folder" keys={newFileKeys}>
+          <Button variant="ghost" size="icon-xs" aria-label="New file in this folder" onClick={() => setDialog("new-file")}><FilePlus /></Button>
         </Tip>
         <Tip label="Refresh">
           <Button variant="ghost" size="icon-xs" aria-label="Refresh" onClick={() => openDir(dir)}><RefreshCw /></Button>
@@ -48,6 +89,7 @@ export function FilesPane() {
       </div>
       <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]>div]:block!">
         <div className="p-2 pt-1">
+          <NewFiles />
           <ul aria-label="Markdown files">
             {shownFiles.map((name) => {
               const path = paths.join(dir, name)
@@ -55,7 +97,7 @@ export function FilesPane() {
               return (
                 <Row key={name} path={path} current={paths.same(path, cur)} icon={<FileText />} onOpen={() => openFile(path)}>
                   <span className="min-w-0 flex-1 truncate">{name}</span>
-                  {dirty && <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />}
+                  {dirty && <Unsaved />}
                 </Row>
               )
             })}
@@ -86,8 +128,8 @@ export function FilesPane() {
   )
 }
 
-function Row({ path, current, icon, onOpen, children }: {
-  path: string; current?: boolean; icon: ReactNode; onOpen: () => void; children: ReactNode
+function Row({ path, current, icon, isNew, onOpen, children }: {
+  path: string; current?: boolean; isNew?: boolean; icon: ReactNode; onOpen: () => void; children: ReactNode
 }) {
   return (
     <li>
@@ -109,7 +151,7 @@ function Row({ path, current, icon, onOpen, children }: {
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem onSelect={onOpen}>Open</ContextMenuItem>
-          {!desk.web && <ContextMenuItem onSelect={() => reveal(path)}>Show in folder</ContextMenuItem>}
+          {!desk.web && !isNew && <ContextMenuItem onSelect={() => reveal(path)}>Show in folder</ContextMenuItem>}
         </ContextMenuContent>
       </ContextMenu>
     </li>

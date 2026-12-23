@@ -4,6 +4,7 @@ A three-column Markdown editor for the files on your computer: the folder's file
 
 ![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 
+- Start with a blank file and choose where to keep it when you save.
 - Resize or hide any column. Widths, the last folder and the last file come back next time.
 - Unsaved drafts stay when you switch files, and closing asks before anything is lost.
 - Line endings are kept: a CRLF file is saved as CRLF.
@@ -41,7 +42,7 @@ On macOS, use Cmd in place of Ctrl.
 | --- | --- |
 | Ctrl+O, Ctrl+Shift+O | Open a folder, open a file |
 | Ctrl+P | Quick open: find a file in this folder |
-| Ctrl+N | New file |
+| Ctrl+N | New file in this folder, or a blank file when no folder is open |
 | Ctrl+S, Ctrl+Alt+S | Save, save all |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Show or hide Files, Source, Preview |
 | Alt+Z | Wrap long lines |

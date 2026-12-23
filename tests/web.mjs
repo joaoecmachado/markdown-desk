@@ -56,6 +56,12 @@ async function launch() {
       if (!test.next) throw new DOMException("cancelled", "AbortError")
       return at(test.next.split("/"))
     }
+    window.showSaveFilePicker = async (o) => {
+      test.suggested = o.suggestedName
+      if (!test.next) throw new DOMException("cancelled", "AbortError")
+      const parts = test.next.split("/"), name = parts.pop()
+      return (await at(parts, true)).getFileHandle(name, { create: true })
+    }
     window.showOpenFilePicker = async () => {
       const parts = test.next.split("/"), name = parts.pop()
       return [await (await at(parts)).getFileHandle(name)]
@@ -102,6 +108,29 @@ try {
     await key("Control+o")
     await page.waitForTimeout(200)
     assert.equal(await page.locator("[data-sonner-toast]").count(), 0)
+  })
+  await step("a blank file needs no folder, and asks for a place when it is saved", async () => {
+    await page.getByRole("button", { name: /^New file/ }).click()
+    await title("Untitled.md - Markdown Desk")
+    await until("editor focus", () => content().evaluate((e) => e.contains(document.activeElement)))
+    await page.keyboard.type("# Idea")
+    await title("● Untitled.md - Markdown Desk")
+    await key("Control+s") // the picker is cancelled
+    await page.waitForTimeout(150)
+    await title("● Untitled.md - Markdown Desk")
+    await key("Alt+n") // no folder: another blank file
+    await title("Untitled 2.md - Markdown Desk")
+    await row("Untitled.md Unsaved changes").click()
+    await pick("loose/idea.md", "Control+s")
+    await title("idea.md - Markdown Desk")
+    assert.equal(await read("loose/idea.md"), "# Idea")
+    assert.equal(await page.evaluate(() => test.suggested), "Untitled.md")
+    await content().click()
+    await key("Control+z")
+    await title("● idea.md - Markdown Desk")
+    await key("Control+Shift+z")
+    await title("idea.md - Markdown Desk")
+    assert.equal(await page.getByText("Not saved yet").count(), 0)
   })
   await write("one/Notes/a.md", `# Hello\r\n\r\n![dot](img/dot.png)\r\n\r\n[to c](sub/c.md) [web](${web}) [out](../../x.md)\r\n\r\n<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>\r\n`)
   await write("one/Notes/b.md", "# B\n")
@@ -217,6 +246,25 @@ try {
     await title("c.md - Markdown Desk")
     await page.getByRole("button", { name: "Parent folder" }).click()
     await row("a.md").click()
+  })
+  await step("a blank file saved over an open one replaces it, and lands in the open folder", async () => {
+    await write("one/Notes/over.md", "old\n")
+    await pick("one/Notes/over.md", "Control+Shift+o")
+    await title("over.md - Markdown Desk")
+    await page.getByRole("button", { name: "New blank file" }).click()
+    await title("Untitled.md - Markdown Desk")
+    await page.keyboard.type("new")
+    await row("a.md").click()
+    await title("a.md - Markdown Desk")
+    await row("Untitled.md Unsaved changes").click()
+    await key("Control+s")
+    await title("over.md - Markdown Desk")
+    assert.equal(await read("one/Notes/over.md"), "new")
+    assert.equal(await content().innerText(), "new")
+    await row("a.md").click()
+    await row("over.md").click()
+    await title("over.md - Markdown Desk")
+    assert.equal(await content().innerText(), "new")
   })
   await step("quick open, columns and theme", async () => {
     await key("Control+p")

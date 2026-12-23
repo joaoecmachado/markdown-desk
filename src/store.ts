@@ -16,7 +16,7 @@ export const mod = mac ? "⌘" : "Ctrl+"
 export const newFileKeys = web ? (mac ? "⌥N" : "Alt+N") : mod + "N"
 
 /** text is what is on disk (with \n); draft is what the editor holds when it differs. */
-export type Doc = { path: string; text: string; draft: string | null; crlf: boolean; mtime: number }
+export type Doc = { path: string; text: string; draft: string | null; crlf: boolean; mtime: number; untitled?: boolean }
 export type Column = "files" | "source" | "preview"
 export const COLUMNS: Column[] = ["files", "source", "preview"]
 export const DEFAULT_LAYOUT = { filesW: 250, srcF: 0.5 }
@@ -72,6 +72,8 @@ const set = useDesk.setState
 
 export const docOf = (s: State, path = s.cur) => (path == null ? undefined : s.docs[paths.key(path)])
 export const isDirty = (d?: Doc) => d?.draft != null
+/** New files without a place on disk yet. An empty one is listed only while it is open. */
+export const untitledDocs = (s: State) => Object.values(s.docs).filter((d) => d.untitled && (isDirty(d) || paths.same(d.path, s.cur)))
 export const dirtyDocs = (s: State) => Object.values(s.docs).filter(isDirty)
 const patchDoc = (path: string, patch: Partial<Doc>) => {
   const k = paths.key(path)
@@ -138,7 +140,7 @@ export async function openFile(path: string, anchor: string | null = null) {
   const doc = get().docs[k]
   if (!paths.same(path, get().cur)) editor.show(k, doc.draft ?? doc.text)
   set({ cur: doc.path, anchor })
-  saved.set("file", doc.path)
+  if (!doc.untitled) saved.set("file", doc.path)
   if (cached) await checkFile(doc.path)
   return true
 }
@@ -166,6 +168,7 @@ export async function openPath(typed: string) {
 export async function saveFile(path = get().cur, { quiet = false } = {}): Promise<boolean> {
   const doc = path == null ? undefined : docOf(get(), path)
   if (!doc || doc.draft == null) return true
+  if (doc.untitled) return saveNew(doc)
   const text = doc.draft
   const name = paths.base(doc.path)
   try {
@@ -186,6 +189,34 @@ export async function saveFile(path = get().cur, { quiet = false } = {}): Promis
     return true
   } catch (e) {
     fail(`Couldn't save ${name}: ${explain(e)}.`)
+    return false
+  }
+}
+/** First save of a blank file: asks for the place, then the file is like any other. */
+async function saveNew(doc: Doc): Promise<boolean> {
+  try {
+    const path = await desk.pickNewFile(doc.path, get().dir || undefined)
+    if (!path) return false
+    const text = docOf(get(), doc.path)!.draft ?? ""
+    await desk.fs.writeFile(path, text)
+    const { mtimeMs } = await desk.fs.stat(path)
+    const [from, to] = [paths.key(doc.path), paths.key(path)]
+    const wasOpen = paths.same(doc.path, get().cur)
+    const replacedOpen = paths.same(path, get().cur)
+    editor.rename(from, to)
+    set((s) => {
+      const { [from]: { draft }, ...docs } = s.docs // it may have been edited while saving
+      docs[to] = { path, text, draft: draft === text ? null : draft, crlf: false, mtime: mtimeMs }
+      return { docs, cur: wasOpen ? path : s.cur }
+    })
+    if (replacedOpen) editor.replace(text)
+    toast.success(`Saved ${paths.base(path)}`, { id: "saved" })
+    const dir = paths.parent(path)
+    if (wasOpen) saved.set("file", path)
+    if (dir && (wasOpen || paths.same(dir, get().dir))) await openDir(dir)
+    return true
+  } catch (e) {
+    fail(`Couldn't save ${doc.path}: ${explain(e)}.`)
     return false
   }
 }
@@ -237,6 +268,17 @@ async function checkDisk() {
 }
 
 /* ---------- New file ---------- */
+/** An empty file to write in straight away. It gets a name and a place at the first save. */
+export async function newBlank() {
+  const { docs, layout } = get()
+  let path = "Untitled.md"
+  for (let n = 2; isDirty(docs[paths.key(path)]); n++) path = `Untitled ${n}.md`
+  const k = paths.key(path)
+  if (!docs[k]) set((s) => ({ docs: { ...s.docs, [k]: { path, text: "", draft: null, crlf: false, mtime: 0, untitled: true } } }))
+  if (layout.hidden.includes("source")) toggleColumn("source")
+  await openFile(path)
+  requestAnimationFrame(() => editor.focus()) // the columns may only just be appearing
+}
 /** Returns what is wrong with the name, or null once the file is created and open. */
 export async function createFile(typed: string): Promise<string | null> {
   let name = typed.trim()
@@ -294,7 +336,7 @@ export async function pickFile() {
 export const reveal = (path: string) => desk.reveal(path).catch((e) => fail(`Can't show ${paths.base(path)}: ${explain(e)}.`))
 
 const MENU: Record<string, () => unknown> = {
-  "new-file": () => (get().dir ? setDialog("new-file") : toast.info("Open a folder first.")),
+  "new-file": () => (get().dir ? setDialog("new-file") : newBlank()),
   "open-folder": pickFolder,
   "open-file": pickFile,
   "quick-open": () => setDialog("quick-open"),
@@ -302,7 +344,8 @@ const MENU: Record<string, () => unknown> = {
   "save-all": saveAll,
   "save-all-and-close": async () => (await saveAll()) && desk.closeNow(),
   reveal: () => {
-    const path = get().cur ?? get().dir
+    const { cur, dir } = get()
+    const path = cur && !docOf(get())?.untitled ? cur : dir
     if (path) reveal(path)
   },
   "toggle-files": () => toggleColumn("files"),
