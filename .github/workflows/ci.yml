@@ -29,6 +29,8 @@ jobs:
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:smoke
+      - run: npm run build:web
+      - run: npm run test:web
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: npx electron-builder --publish never

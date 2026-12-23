@@ -31,6 +31,16 @@ describe("Windows paths", () => {
   })
 })
 
+describe("Web paths", () => {
+  const web = makePaths("web", true)
+  it("treats the picked folder as the root", () => {
+    expect(web.parent("/Notes")).toBeNull()
+    expect(web.parent("/Notes/a.md")).toBe("/Notes")
+    expect(web.ancestors("/Notes/sub")).toEqual(["/Notes", "/Notes/sub"])
+    expect(web.same("/Notes/A.md", "/notes/a.md")).toBe(true)
+  })
+})
+
 describe("POSIX paths", () => {
   it("handles the root", () => {
     expect(p.parent("/")).toBeNull()

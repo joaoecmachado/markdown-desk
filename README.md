@@ -55,6 +55,8 @@ npm test                        # unit tests
 npm run build                   # needed before the smoke test
 npm run test:smoke              # drives the real app
 npm run dist                    # installers for this system, into dist/
+npm run build:web               # the web version for Edge and Chrome, into dist-web/
+npm run test:web                # drives the web version in Chrome
 ```
 
 ## Credits

@@ -7,8 +7,13 @@ import { badFileName, byName, explain, MD, norm, toDisk, usesCrlf } from "@/lib/
 import type { ThemeMode } from "@/mdDesk"
 
 export const desk = window.mdDesk
-export const paths = makePaths(desk.platform)
-export const mod = desk.platform === "darwin" ? "⌘" : "Ctrl+"
+const web = desk.web
+const os = web ? navigator.platform : desk.platform
+export const mac = /^(darwin|mac)/i.test(os)
+export const paths = makePaths(desk.platform, /^win/i.test(os))
+export const mod = mac ? "⌘" : "Ctrl+"
+/** Browsers keep Ctrl+N for themselves in a normal tab. */
+export const newFileKeys = web ? (mac ? "⌥N" : "Alt+N") : mod + "N"
 
 /** text is what is on disk (with \n); draft is what the editor holds when it differs. */
 export type Doc = { path: string; text: string; draft: string | null; crlf: boolean; mtime: number }
@@ -34,6 +39,8 @@ const saved = {
 
 type State = {
   ready: boolean
+  /** Web: the last folder, when the browser wants a click before giving it back. */
+  reopen: string | null
   dir: string
   listing: { dirs: string[]; files: string[] }
   cur: string | null
@@ -49,6 +56,7 @@ layout.hidden = layout.hidden.filter((c) => COLUMNS.includes(c)).slice(0, 2)
 
 export const useDesk = create<State>(() => ({
   ready: false,
+  reopen: null,
   dir: "",
   listing: { dirs: [], files: [] },
   cur: null,
@@ -276,11 +284,11 @@ export const clearAnchor = () => set({ anchor: null })
 /* ---------- Menu, window and start ---------- */
 const from = () => get().dir || undefined
 export async function pickFolder() {
-  const p = await desk.pickFolder(from())
+  const p = await desk.pickFolder(from()).catch((e) => void fail(`Can't open the folder: ${explain(e)}.`))
   if (p) await openPath(p)
 }
 export async function pickFile() {
-  const p = await desk.pickFile(from())
+  const p = await desk.pickFile(from()).catch((e) => void fail(`Can't open the file: ${explain(e)}.`))
   if (p) await openPath(p)
 }
 export const reveal = (path: string) => desk.reveal(path).catch((e) => fail(`Can't show ${paths.base(path)}: ${explain(e)}.`))
@@ -324,6 +332,11 @@ export function connect() {
     if (!files(e)) return
     e.preventDefault()
     e.stopPropagation()
+    if (web) {
+      const item = [...e.dataTransfer!.items].find((i) => i.kind === "file")
+      if (item) web.pathForDrop(item).then((p) => { if (p) openPath(p) }, (err) => fail(`Can't open that: ${explain(err)}.`))
+      return
+    }
     const file = e.dataTransfer!.files[0]
     const path = file && desk.pathForFile(file)
     if (path) openPath(path)
@@ -334,7 +347,7 @@ export function connect() {
   const off = [
     useDesk.subscribe(showDirty),
     desk.onMenu((action) => MENU[action]?.()),
-    desk.onOpenPath(openPath),
+    desk.onOpenPath((p) => started.then(() => openPath(p))),
     () => removeEventListener("focus", checkDisk),
     () => removeEventListener("dragover", over, true),
     () => removeEventListener("drop", drop, true),
@@ -342,17 +355,38 @@ export function connect() {
   showDirty()
   return () => off.forEach((f) => f())
 }
+async function restore() {
+  const dir = saved.get<string | null>("dir", null)
+  const file = saved.get<string | null>("file", null)
+  if (!dir || !(await openDir(dir, { silent: true }))) return false
+  if (file && paths.same(paths.parent(file), dir) && get().listing.files.some((n) => paths.same(paths.join(dir, n), file)))
+    await openFile(file)
+  return true
+}
+let done = () => {}
+/** A path that arrives while the last folder is being restored waits for it. */
+const started = new Promise<void>((r) => (done = r))
 export async function start() {
   set({ theme: await desk.getTheme() })
   const asked = await desk.initialPath()
   if (!asked || !(await openPath(asked))) {
-    const dir = saved.get<string | null>("dir", null)
-    const file = saved.get<string | null>("file", null)
-    if (dir && (await openDir(dir, { silent: true })) && file && paths.same(paths.parent(file), dir)) {
-      if (get().listing.files.some((n) => paths.same(paths.join(dir, n), file))) await openFile(file)
-    }
+    const last = await web?.lastFolder()
+    if (last && !last.granted) set({ reopen: last.name })
+    else if (!(await restore()) && last) await openDir(last.path, { silent: true })
   }
   set({ ready: true })
+  done()
+}
+/** Web: asks the browser for the last folder again. */
+export async function reopen() {
+  try {
+    if (!(await web!.allowLastFolder())) return
+    const last = (await web!.lastFolder())!
+    if (!(await restore())) await openDir(last.path)
+    set({ reopen: null })
+  } catch (e) {
+    fail(`Can't open ${get().reopen}: ${explain(e)}.`)
+  }
 }
 
 /** The editor reports every edit here. */

@@ -13,7 +13,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { ThemeMode } from "@/mdDesk"
 import {
-  COLUMNS, desk, docOf, isDirty, mod, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+  COLUMNS, docOf, isDirty, mac, mod, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
 } from "@/store"
 
 const NAMES: Record<Column, string> = { files: "Files", source: "Source", preview: "Preview" }
@@ -40,7 +40,7 @@ export function TopBar() {
           <Search />
         </Button>
       </Tip>
-      <Tip label="Wrap long lines" keys={desk.platform === "darwin" ? "⌥Z" : "Alt+Z"}>
+      <Tip label="Wrap long lines" keys={mac ? "⌥Z" : "Alt+Z"}>
         {/* The span keeps the tooltip's data-state off the toggle, which uses the same attribute for on and off. */}
         <span>
           <Toggle size="sm" aria-label="Wrap long lines" pressed={wrap} onPressedChange={toggleWrap}>

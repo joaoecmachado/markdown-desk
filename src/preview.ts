@@ -136,7 +136,7 @@ article.addEventListener("click", (e) => {
   e.preventDefault()
   const href = a.getAttribute("href") || ""
   if (/^(https?|mailto):/i.test(href)) {
-    window.open(href) // main.js hands it to the default browser
+    window.open(href, "_blank", "noopener") // on the desktop main.js hands it to the default browser
     return
   }
   const [file, hash] = href.split("#")

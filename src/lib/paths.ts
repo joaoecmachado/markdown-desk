@@ -1,8 +1,10 @@
 // Path helpers ported from v1. They work on strings only, so Windows rules can be tested anywhere.
 export type Paths = ReturnType<typeof makePaths>
 
-export function makePaths(platform: string) {
+/** On the web, /Notes/a.md is a file in the picked folder "Notes", so /Notes is a root. */
+export function makePaths(platform: string, ignoreCase = platform === "win32") {
   const win = platform === "win32"
+  const web = platform === "web"
   const sep = win ? "\\" : "/"
   const trim = (p: string) => (p.length > 1 && p.endsWith(sep) ? p.slice(0, -1) : p)
 
@@ -13,7 +15,7 @@ export function makePaths(platform: string) {
     const t = trim(p)
     if (win ? /^[A-Za-z]:$/.test(t) || /^\\\\[^\\]+\\[^\\]+$/.test(t) : t === "" || t === "/") return null
     const i = t.lastIndexOf(sep)
-    if (i < 0) return null
+    if (i < 0 || (web && i === 0)) return null
     const up = t.slice(0, i)
     if (!win && up === "") return "/"
     if (win && /^[A-Za-z]:$/.test(up)) return up + "\\"
@@ -51,7 +53,7 @@ export function makePaths(platform: string) {
   }
 
   /** Same file, same key: Windows ignores case. */
-  const key = (p: string) => (win ? trim(p).toLowerCase() : trim(p))
+  const key = (p: string) => (ignoreCase ? trim(p).toLowerCase() : trim(p))
   const same = (a: string | null, b: string | null) => a != null && b != null && key(a) === key(b)
 
   return { sep, join, parent, base, ancestors, resolve, key, same }

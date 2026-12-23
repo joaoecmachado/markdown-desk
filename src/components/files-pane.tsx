@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
-import { mod, openDir, openFile, openPath, paths, reveal, setDialog, useDesk } from "@/store"
+import { desk, newFileKeys, openDir, openFile, openPath, paths, reveal, setDialog, useDesk } from "@/store"
 
 const has = (name: string, q: string) => name.toLowerCase().includes(q)
 
@@ -34,7 +34,7 @@ export function FilesPane() {
             <ArrowUp />
           </Button>
         </Tip>
-        <Tip label="New file" keys={mod + "N"}>
+        <Tip label="New file" keys={newFileKeys}>
           <Button variant="ghost" size="icon-xs" aria-label="New file" onClick={() => setDialog("new-file")}><FilePlus /></Button>
         </Tip>
         <Tip label="Refresh">
@@ -109,7 +109,7 @@ function Row({ path, current, icon, onOpen, children }: {
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem onSelect={onOpen}>Open</ContextMenuItem>
-          <ContextMenuItem onSelect={() => reveal(path)}>Show in folder</ContextMenuItem>
+          {!desk.web && <ContextMenuItem onSelect={() => reveal(path)}>Show in folder</ContextMenuItem>}
         </ContextMenuContent>
       </ContextMenu>
     </li>
@@ -175,9 +175,11 @@ function PathRow({ dir }: { dir: string }) {
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <Tip label="Type a path">
-        <Button variant="ghost" size="icon-xs" aria-label="Type a path" onClick={() => setEditing(true)}><Pencil /></Button>
-      </Tip>
+      {!desk.web && (
+        <Tip label="Type a path">
+          <Button variant="ghost" size="icon-xs" aria-label="Type a path" onClick={() => setEditing(true)}><Pencil /></Button>
+        </Tip>
+      )}
     </div>
   )
 }

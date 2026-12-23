@@ -15,6 +15,8 @@ npm test                       # unit tests (Vitest)
 npm run build                  # type-check and build the page into renderer/
 npm run test:smoke             # drives the built app; on Linux without a display use xvfb-run -a
 npm run dist                   # installers for the current OS, into dist/
+npm run build:web              # the web version (PWA), into dist-web/; dev:web for hot reload
+npm run test:web               # drives the built web version in Chrome
 ```
 
 Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. After each release, update the version in the README download table. Publishing a new release with a new `v*` tag on github.com works too: the installers are added to it when the build ends. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
@@ -34,6 +36,16 @@ renderer/           build output, not committed
 ```
 
 `tests/lib.test.ts` covers the helpers; `tests/smoke.mjs` walks the acceptance list below. The page never sets a dark class: `setTheme` sets Electron's `nativeTheme`, and the CSS follows `prefers-color-scheme`. All npm packages are devDependencies because Vite bundles the page.
+
+### Web version (PWA)
+
+`src/web/bridge.ts` implements the same `window.mdDesk` API on the File System Access API (Edge and Chrome only), so the rest of `src/` is shared. `src/web/main.ts` installs it before the app loads; `src/web/sw.js` keeps every file for offline use; `web/` holds the manifest and icons. A change to `MdDesk` needs both bridges.
+
+- Paths are made up: `/Notes/a.md` is in the picked folder "Notes", which is a root (no parent). Things only one version has are behind `desk.web`.
+- The last folder's handle is in IndexedDB. After a restart the browser may want a click first: that is the Reopen button.
+- A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
+- `.github/workflows/pages.yml` publishes to GitHub Pages, only from `main` and only by hand. Pages of the owner's other repositories share the same origin and could read this app's storage, so don't host untrusted code there.
+- `tests/web.mjs` replaces the native folder picker, so check real folders by hand.
 
 ## Rules that must keep holding
 

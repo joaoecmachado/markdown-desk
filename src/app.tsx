@@ -10,12 +10,13 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Kbd } from "@/components/ui/kbd"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { connect, mod, pickFile, pickFolder, start, useDesk } from "@/store"
+import { connect, mod, pickFile, pickFolder, reopen, start, useDesk } from "@/store"
 
 let started = false
 
 export function App() {
   const ready = useDesk((s) => s.ready)
+  const theme = useDesk((s) => s.theme)
   const empty = useDesk((s) => !s.dir)
   useEffect(() => {
     const off = connect()
@@ -33,12 +34,13 @@ export function App() {
       </div>
       <NewFileDialog />
       <QuickOpen />
-      <Toaster position="bottom-right" offset={{ bottom: 40, right: 16 }} />
+      <Toaster theme={theme} position="bottom-right" offset={{ bottom: 40, right: 16 }} />
     </TooltipProvider>
   )
 }
 
 function Welcome() {
+  const last = useDesk((s) => s.reopen)
   return (
     <Empty>
       <EmptyHeader>
@@ -52,9 +54,10 @@ function Welcome() {
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <div className="flex gap-2">
-          <Button onClick={pickFolder}>
-            Open folder <Kbd className="bg-primary-foreground/15 text-primary-foreground/80">{mod}O</Kbd>
+        <div className="flex flex-wrap justify-center gap-2">
+          {last && <Button onClick={reopen}>Reopen {last}</Button>}
+          <Button variant={last ? "outline" : "default"} onClick={pickFolder}>
+            Open folder {!last && <Kbd className="bg-primary-foreground/15 text-primary-foreground/80">{mod}O</Kbd>}
           </Button>
           <Button variant="outline" onClick={pickFile}>
             Open file

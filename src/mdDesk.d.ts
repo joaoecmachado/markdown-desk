@@ -25,6 +25,13 @@ export interface MdDesk {
   onMenu(fn: (action: string) => void): () => void
   onOpenPath(fn: (path: string) => void): () => void
   pathForFile(file: File): string
+  /** Only in the web version, where the browser hands out folders one by one and may ask again after a restart. */
+  web?: {
+    pathForDrop(item: DataTransferItem): Promise<string | null>
+    lastFolder(): Promise<{ path: string; name: string; granted: boolean } | null>
+    /** Must run from a click: the browser asks the person. */
+    allowLastFolder(): Promise<boolean>
+  }
 }
 
 declare global {
