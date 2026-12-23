@@ -1,16 +1,20 @@
-import { FilePenLine, House, Monitor, Moon, Search, Sun, WrapText } from "lucide-react"
+import { Bug, CircleHelp, FilePenLine, House, Lightbulb, Monitor, Moon, Search, Sparkles, Sun, WrapText } from "lucide-react"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { appVersion, links } from "@/lib/links"
 import type { ThemeMode } from "@/mdDesk"
 import {
   closeFolder, COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
@@ -75,6 +79,28 @@ export function TopBar() {
             <DropdownMenuRadioItem value="light"><Sun /> Light</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="dark"><Moon /> Dark</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu>
+        <Tip label="Help and feedback">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Help and feedback">
+              <CircleHelp />
+            </Button>
+          </DropdownMenuTrigger>
+        </Tip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <a href={links["whats-new"]} target="_blank" rel="noopener"><Sparkles /> What's new</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={links["report-bug"]} target="_blank" rel="noopener"><Bug /> Report a bug</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={links["suggest-idea"]} target="_blank" rel="noopener"><Lightbulb /> Suggest an idea</a>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Version {appVersion}</DropdownMenuLabel>
         </DropdownMenuContent>
       </DropdownMenu>
       <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />

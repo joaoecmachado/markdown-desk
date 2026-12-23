@@ -2,6 +2,7 @@
 import { toast } from "sonner"
 import { create } from "zustand"
 import { editor } from "@/editor"
+import { links } from "@/lib/links"
 import { makePaths } from "@/lib/paths"
 import { badFileName, byName, explain, MD, norm, toDisk, usesCrlf } from "@/lib/text"
 import type { ThemeMode } from "@/mdDesk"
@@ -352,6 +353,10 @@ const MENU: Record<string, () => unknown> = {
   "open-folder": pickFolder,
   "open-file": pickFile,
   "close-folder": closeFolder,
+  // main.js sends these to the default browser.
+  "whats-new": () => void window.open(links["whats-new"]),
+  "report-bug": () => void window.open(links["report-bug"]),
+  "suggest-idea": () => void window.open(links["suggest-idea"]),
   "quick-open": () => setDialog("quick-open"),
   save: () => saveFile(),
   "save-all": saveAll,

@@ -290,6 +290,22 @@ try {
     await pick("one/Notes", "Control+o")
     await row("fresh.md").waitFor()
   })
+  await step("Help opens the releases page and the feedback forms", async () => {
+    const hrefs = {}
+    await page.getByRole("button", { name: "Help and feedback" }).click()
+    for (const name of ["What's new", "Report a bug", "Suggest an idea"]) {
+      const item = page.getByRole("menuitem", { name })
+      assert.equal(await item.getAttribute("target"), "_blank")
+      hrefs[name] = new URL(await item.getAttribute("href"))
+    }
+    assert.match(hrefs["What's new"].pathname, /\/markdown-desk\/releases$/)
+    const bug = hrefs["Report a bug"].searchParams
+    assert.equal(bug.get("template"), "bug.yml")
+    assert.match(bug.get("version"), /^\d+\.\d+\.\d+ web/)
+    assert.equal(hrefs["Suggest an idea"].searchParams.get("template"), "idea.yml")
+    await key("Escape")
+    await page.getByRole("menu").waitFor({ state: "detached" })
+  })
   await step("quick open, columns and theme", async () => {
     await key("Control+p")
     await page.getByPlaceholder("Open a file in this folder").fill("frsh")

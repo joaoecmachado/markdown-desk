@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
+import { describeSystem, makeLinks } from "../src/lib/links"
 import { makePaths } from "../src/lib/paths"
 import { badFileName, countLines, countWords, norm, slug, splitFrontMatter, toDisk, usesCrlf } from "../src/lib/text"
 
@@ -74,5 +76,20 @@ describe("text", () => {
     expect(countWords(" a  b\nc ")).toBe(3)
     expect(countLines("a\nb\n")).toBe(3)
     expect(slug("Olá, Mundo 2!")).toBe("olá-mundo-2")
+  })
+})
+
+describe("feedback links", () => {
+  it("name the real browser, not the placeholder brands", () => {
+    const brands = [{ brand: "Not/A)Brand", version: "8" }, { brand: "Chromium", version: "143" }, { brand: "Microsoft Edge", version: "143" }]
+    expect(describeSystem({ platform: "Windows", brands })).toBe("Windows, Microsoft Edge 143")
+    expect(describeSystem({ platform: "Windows", brands: brands.slice(0, 2) })).toBe("Windows, Chromium 143")
+    expect(describeSystem(undefined)).toBe("")
+  })
+  it("fill in the version and system, which are fields of the form", () => {
+    const q = new URL(makeLinks("2.0.0 web (1a2b3c4)", "Windows, Microsoft Edge 143")["report-bug"]).searchParams
+    expect(Object.fromEntries(q)).toEqual({ template: "bug.yml", version: "2.0.0 web (1a2b3c4)", system: "Windows, Microsoft Edge 143" })
+    const form = readFileSync(".github/ISSUE_TEMPLATE/bug.yml", "utf8")
+    for (const id of ["version", "system"]) expect(form).toContain(`id: ${id}\n`)
   })
 })

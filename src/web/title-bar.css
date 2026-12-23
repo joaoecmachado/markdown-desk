@@ -11,7 +11,7 @@
   #root header button { -webkit-app-region: no-drag; }
 }
 /* Beside the window buttons: the same height as the title bar, with controls small enough to sit on their line. */
-@media (display-mode: window-controls-overlay) and (min-width: 780.02px) {
+@media (display-mode: window-controls-overlay) and (min-width: 820.02px) {
   #root header { gap: 0.25rem; font-size: 0.8125rem; }
   #root header button { height: 1.5rem; font-size: 0.75rem; }
   #root header button[data-size="icon-sm"],
@@ -23,7 +23,7 @@
   #root header button:disabled { background: transparent; color: var(--muted-foreground); }
 }
 /* Too narrow to share the row: the buttons go below the title bar. */
-@media (display-mode: window-controls-overlay) and (max-width: 780px) {
+@media (display-mode: window-controls-overlay) and (max-width: 820px) {
   #root header {
     height: calc(env(titlebar-area-height, 0px) + 3rem);
     padding: env(titlebar-area-height, 0px) 0.75rem 0;

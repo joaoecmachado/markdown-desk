@@ -112,6 +112,8 @@ try {
     await app.evaluate(({ shell }) => { global.opened = []; shell.openExternal = async (u) => { global.opened.push(u) } })
     await page.locator("article a", { hasText: "web" }).click()
     await until("external link", async () => (await app.evaluate(() => global.opened))[0] === "https://example.com/")
+    await menu("report-bug")
+    await until("bug form", async () => /\/issues\/new\?template=bug\.yml&version=\d+\.\d+\.\d+&/.test((await app.evaluate(() => global.opened))[1] ?? ""))
     // In a small window the source is scrolled down here; resetting it must not pull the preview off the heading.
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 480))
     await until("small window", () => page.evaluate(() => innerHeight < 500))

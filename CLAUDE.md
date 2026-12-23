@@ -69,6 +69,7 @@ renderer/           build output, not committed
 6. Save (Ctrl+S), Save all (Ctrl+Alt+S), status feedback, window title `● name - Markdown Desk` when dirty.
 7. Column widths, hidden columns, wrap setting, theme, last folder and file, and window size persist between runs.
 8. Ctrl+1/2/3 toggle columns; at least one column always stays open; Ctrl+P quick open; double-click a divider resets it; dividers work from the keyboard.
+9. Help (question mark in the top bar, native Help menu): What's new opens the releases page; Report a bug and Suggest an idea open the forms in `.github/ISSUE_TEMPLATE` with only the app version and system filled in, never file names or text. The field ids in `bug.yml` must match `src/lib/links.ts`.
 
 ## History
 

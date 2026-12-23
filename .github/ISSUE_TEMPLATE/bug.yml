@@ -1,0 +1,32 @@
+name: Report a bug
+description: Something doesn't work, or an error appeared.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out anything private, such as the contents of your documents.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the exact error text if there was one. You can paste screenshots here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open a folder
+        2. Click …
+        3. See …
+  - type: input
+    id: version
+    attributes:
+      label: Markdown Desk version
+      description: Filled in when you come here from the app.
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows, Microsoft Edge 143

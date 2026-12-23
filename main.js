@@ -150,7 +150,13 @@ function buildMenu() {
       ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }]),
     ] },
     { role: 'windowMenu' },
-    { role: 'help', submenu: [{ label: 'Markdown Desk on GitHub', click: () => shell.openExternal(REPO) }] },
+    { role: 'help', submenu: [
+      item('What’s New', 'whats-new'),
+      item('Report a Bug…', 'report-bug'),
+      item('Suggest an Idea…', 'suggest-idea'),
+      sep,
+      { label: 'Markdown Desk on GitHub', click: () => shell.openExternal(REPO) },
+    ] },
   ]));
 }
 

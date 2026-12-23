@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -63,12 +64,24 @@ const webApp: Plugin = {
   },
 }
 
+// The web version changes between releases, so it also carries the commit.
+const version = (web: boolean) => {
+  const v = JSON.parse(readFileSync("package.json", "utf8")).version as string
+  if (!web) return v
+  try {
+    return `${v} web (${execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).slice(0, 7)})`
+  } catch {
+    return `${v} web`
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const web = mode === "web"
   return {
     base: "./", // loaded from file:// on the desktop and from a subfolder on the web
     publicDir: web ? "web" : false,
     plugins: [react(), tailwindcss(), csp(web), ...(web ? [webApp] : [])],
+    define: { __APP_VERSION__: JSON.stringify(version(web)) },
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     build: { license: { fileName: "licenses.md" }, outDir: web ? "dist-web" : "renderer", emptyOutDir: true, target: web ? "chrome122" : "chrome140", chunkSizeWarningLimit: 2500, assetsInlineLimit: 0 },
   }

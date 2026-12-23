@@ -49,6 +49,10 @@ On macOS, use Cmd in place of Ctrl.
 | Tab, Shift+Tab | Indent, outdent |
 | Arrow keys on a divider | Resize; double-click resets |
 
+## Feedback
+
+[Report a bug](https://github.com/joaoecmachado/markdown-desk/issues/new?template=bug.yml) or [suggest an idea](https://github.com/joaoecmachado/markdown-desk/issues/new?template=idea.yml). Both need a free GitHub account, and what you send is public. In the web version, the links are also under the question mark in the top bar.
+
 ## Run from source
 
 Needs Node.js 22 or later.
