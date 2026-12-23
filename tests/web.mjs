@@ -128,7 +128,7 @@ try {
     await content().click()
     await key("Control+z")
     await title("● idea.md - Markdown Desk")
-    await key("Control+Shift+z")
+    await key("Control+y")
     await title("idea.md - Markdown Desk")
     assert.equal(await page.getByText("Not saved yet").count(), 0)
   })
