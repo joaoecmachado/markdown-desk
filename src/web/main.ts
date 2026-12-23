@@ -1,5 +1,6 @@
 // Entry of the web version: checks the browser, installs the bridge, then starts the same app as the desktop.
 import "../index.css"
+import "./title-bar.css"
 
 async function begin() {
   if (!("showDirectoryPicker" in window)) {

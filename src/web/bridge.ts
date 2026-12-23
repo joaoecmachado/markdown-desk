@@ -141,7 +141,17 @@ function applyTheme(mode: ThemeMode) {
   for (const { rule, was } of media)
     rule.media.mediaText = mode === "system" ? was : was.includes("dark") === (mode === "dark") ? "all" : "not all"
   document.documentElement.style.colorScheme = mode === "system" ? "" : mode
+  colorTitleBar()
 }
+/** The installed app's title bar, or the strip behind its window buttons, takes the page's background. */
+const themeColor = Object.assign(document.createElement("meta"), { name: "theme-color" })
+document.head.append(themeColor)
+const systemDark = matchMedia("(prefers-color-scheme: dark)")
+function colorTitleBar() {
+  const saved = savedTheme()
+  themeColor.content = (saved === "system" ? systemDark.matches : saved === "dark") ? "#0a0a0a" : "#ffffff"
+}
+systemDark.addEventListener("change", colorTitleBar)
 const savedTheme = (): ThemeMode => {
   const t = localStorage.getItem(THEME)
   return t === "light" || t === "dark" ? t : "system"

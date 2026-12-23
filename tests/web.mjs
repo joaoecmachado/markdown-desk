@@ -232,6 +232,7 @@ try {
     await page.getByRole("menuitemradio", { name: "Dark" }).click()
     await until("dark", async () => (await background()) !== light)
     assert.ok(await page.locator("header svg.lucide-moon").isVisible(), "dark: classes follow too")
+    assert.equal(await page.locator("meta[name=theme-color]").getAttribute("content"), "#0a0a0a", "the title bar follows")
   })
   await step("leaving with unsaved edits asks first", async () => {
     await content().click()
