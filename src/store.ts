@@ -42,6 +42,8 @@ type State = {
   ready: boolean
   /** Web: the last folder, when the browser wants a click before giving it back. */
   reopen: string | null
+  /** Web: a new version is waiting. */
+  updateReady: boolean
   dir: string
   listing: { dirs: string[]; files: string[] }
   cur: string | null
@@ -58,6 +60,7 @@ layout.hidden = layout.hidden.filter((c) => COLUMNS.includes(c)).slice(0, 2)
 export const useDesk = create<State>(() => ({
   ready: false,
   reopen: null,
+  updateReady: false,
   dir: "",
   listing: { dirs: [], files: [] },
   cur: null,
@@ -407,6 +410,7 @@ export function connect() {
   addEventListener("drop", drop, true)
   const off = [
     useDesk.subscribe(showDirty),
+    web?.onUpdate(() => set({ updateReady: true })) ?? (() => {}),
     desk.onMenu((action) => MENU[action]?.()),
     desk.onOpenPath((p) => started.then(() => openPath(p))),
     () => removeEventListener("focus", checkDisk),

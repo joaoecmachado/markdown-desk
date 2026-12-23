@@ -10,11 +10,12 @@ import { extname, join } from "node:path"
 import { chromium } from "playwright-core"
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" }
+let newer = false // serves the same build as if it were the next version
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname)
   const file = path.startsWith("/markdown-desk/") ? join("dist-web", path.slice(15) || "index.html") : ""
   if (!file || !existsSync(file)) return res.writeHead(404).end()
-  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "text/plain" }).end(readFileSync(file))
+  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "text/plain" }).end(newer && /sw\.js$|index\.html$/.test(file) ? readFileSync(file, "utf8").replace('VERSION = "', 'VERSION = "next').replace("<head>", '<head><meta name="newer">') : readFileSync(file))
 })
 await new Promise((r) => server.listen(0, "127.0.0.1", r))
 const url = `http://localhost:${server.address().port}/markdown-desk/`
@@ -337,6 +338,36 @@ try {
     await title("fresh.md - Markdown Desk")
   })
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await step("Update ready: keeps unsaved edits if refused, then loads the new version", async () => {
+    const button = page.getByRole("button", { name: "Update ready" })
+    const isNew = () => page.evaluate(() => !!document.querySelector("meta[name=newer]"))
+    await page.reload() // now it runs from the stored copy
+    await until("stored copy", () => page.evaluate(() => !!navigator.serviceWorker.controller))
+    await row("fresh.md").click()
+    await title("fresh.md - Markdown Desk")
+    assert.equal(await button.count(), 0)
+    newer = true
+    await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => true))
+    await button.waitFor()
+    assert.equal(await isNew(), false)
+    await content().click()
+    await page.keyboard.type("y")
+    await title("● fresh.md - Markdown Desk")
+    const asked = page.waitForEvent("dialog")
+    const clicked = button.click({ noWaitAfter: true })
+    const dialog = await asked
+    assert.equal(dialog.type(), "beforeunload")
+    await dialog.dismiss()
+    await clicked
+    await title("● fresh.md - Markdown Desk")
+    assert.equal(await isNew(), false)
+    await key("Control+s")
+    await title("fresh.md - Markdown Desk")
+    await button.click()
+    await until("new version", isNew)
+    await title("fresh.md - Markdown Desk")
+    assert.equal(await button.count(), 0)
+  })
   await context.close()
   server.closeAllConnections()
   await new Promise((r) => server.close(r))

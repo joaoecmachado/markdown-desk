@@ -43,6 +43,7 @@ renderer/           build output, not committed
 
 - Paths are made up: `/Notes/a.md` is in the picked folder "Notes", which is a root (no parent). Things only one version has are behind `desk.web`.
 - The last folder's handle is in IndexedDB. After a restart the browser may want a click first: that is the Reopen button.
+- A new version downloads in the background and waits; "Update ready" in the status bar (`src/web/update.ts`) switches to it. The previous version's files stay stored for other open windows.
 - A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
 - The installed app draws its own title bar (Window Controls Overlay, `src/web/title-bar.css`) once the person turns it on with the arrow in the title bar.
 - `.github/workflows/pages.yml` publishes to GitHub Pages, only from `main` and only by hand. Pages of the owner's other repositories share the same origin and could read this app's storage, so don't host untrusted code there.

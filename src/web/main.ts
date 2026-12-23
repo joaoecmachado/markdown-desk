@@ -18,6 +18,6 @@ async function begin() {
   const { ready } = await import("./bridge")
   ready()
   await import("../main")
-  if (import.meta.env.PROD) navigator.serviceWorker?.register("sw.js").catch((e) => console.warn("Offline use is off:", e.message))
+  if (import.meta.env.PROD) (await import("./update")).keepUpdated()
 }
 begin()

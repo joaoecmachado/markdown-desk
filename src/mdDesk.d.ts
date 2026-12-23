@@ -34,6 +34,10 @@ export interface MdDesk {
     /** Must run from a click: the browser asks the person. */
     allowLastFolder(): Promise<boolean>
     forgetLastFolder(): Promise<void>
+    /** Called when a new version is stored and waiting. */
+    onUpdate(fn: () => void): () => void
+    /** Reloads into the new version. */
+    update(): void
   }
 }
 
