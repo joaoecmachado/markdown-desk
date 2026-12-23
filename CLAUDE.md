@@ -17,6 +17,7 @@ npm run test:smoke             # drives the built app; on Linux without a displa
 npm run dist                   # installers for the current OS, into dist/
 npm run build:web              # the web version (PWA), into dist-web/; dev:web for hot reload
 npm run test:web               # drives the built web version in Chrome
+npm run icons                  # redraws every icon from build/icon.svg
 ```
 
 Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. After each release, update the version in the README download table. Publishing a new release with a new `v*` tag on github.com works too: the installers are added to it when the build ends. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
@@ -47,6 +48,7 @@ renderer/           build output, not committed
 - A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
 - The installed app draws its own title bar (Window Controls Overlay, `src/web/title-bar.css`) once the person turns it on with the arrow in the title bar.
 - `.github/workflows/pages.yml` publishes to GitHub Pages, only from `main` and only by hand. Pages of the owner's other repositories share the same origin and could read this app's storage, so don't host untrusted code there.
+- Browsers notice a new icon by its file name, so rename `web/logo-*.png` when the logo changes.
 - `tests/web.mjs` replaces the native folder picker, so check real folders by hand.
 
 ## Rules that must keep holding

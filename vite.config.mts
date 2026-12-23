@@ -38,7 +38,7 @@ const webApp: Plugin = {
         { tag: "meta", attrs: { name: "viewport", content: "width=device-width, initial-scale=1" }, injectTo: "head" },
         { tag: "meta", attrs: { name: "description", content: "Three-column Markdown editor for the files on your computer." }, injectTo: "head" },
         { tag: "link", attrs: { rel: "manifest", href: "./manifest.webmanifest" }, injectTo: "head" },
-        { tag: "link", attrs: { rel: "icon", href: "./icon-192.png" }, injectTo: "head" },
+        { tag: "link", attrs: { rel: "icon", href: "./logo-192.png" }, injectTo: "head" },
       ],
     }),
   },
