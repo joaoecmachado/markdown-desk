@@ -1,13 +1,8 @@
 <h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-on-dark.svg">
-    <img src="docs/logo.svg" alt="Markdown Desk" height="48">
-  </picture>
+  <img src="web/social-preview.png" alt="Markdown Desk: files, source, preview. A three-column Markdown editor for the files on your computer." width="1280">
 </h1>
 
 Markdown Desk shows a folder's Markdown files, the source and a live preview side by side. It works offline, keeps your files where they are and uploads nothing. It is free and open source. Windows is the main platform; macOS and Linux builds are also made.
-
-![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 
 - Start with a blank file and choose where to keep it when you save.
 - Open a Word (.docx), PDF or text file: it is converted on your computer into a new Markdown file, and the original stays as it is.
@@ -21,6 +16,8 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 - Line endings are kept: a CRLF file is saved as CRLF.
 - If another program changes the open file, it reloads, or you are asked when you have edits of your own.
 - Works offline. The only thing the app loads from the web is an image your own Markdown links to.
+
+![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 
 ## Use it in the browser
 
