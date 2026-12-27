@@ -45,6 +45,7 @@ renderer/           build output, not committed
 - Paths are made up: `/Notes/a.md` is in the picked folder "Notes", which is a root (no parent). Things only one version has are behind `desk.web`.
 - The last folder's handle is in IndexedDB. After a restart the browser may want a click first: that is the Reopen button.
 - A file opened on its own comes without its folder, so it is listed under the made-up "/Opened files". "Show its folder" opens the picker there; folders shown before are kept in IndexedDB, and files in them open in place. `settle` moves an open file to its real path.
+- Recent files and folders are saved as paths. So that `/Notes` means the same folder after a restart, `folders` and `files` in IndexedDB keep the last 20 handles with their names, and `allow` asks the browser for one again.
 - A new version downloads in the background and waits; "Update ready" in the status bar (`src/web/update.ts`) switches to it. An update whose page and files come from different versions is refused. The previous version's files stay stored for other open windows.
 - A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
 - The installed app draws its own title bar (Window Controls Overlay, `src/web/title-bar.css`) once the person turns it on with the arrow in the title bar.
@@ -76,7 +77,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 ## Behaviour to preserve (acceptance list)
 
 1. Open folder (Ctrl+O), open file (Ctrl+Shift+O), command-line path, "Open with", second instance, drag-and-drop of a file or folder.
-2. Files column: filter box, folder path (breadcrumb; the pencil turns it into a field + Go), parent-folder button, refresh, new file (Ctrl+N, adds `.md`, refuses duplicates and illegal characters), subfolders navigable. A blank file (top bar, welcome screen, or Ctrl+N with no folder) starts without a name and asks for a place at the first save; until then it is listed under "Not saved yet". Close folder (Home button in the top bar, File menu) returns to the welcome screen, which lists files with unsaved edits; the next start then opens there too.
+2. Files column: filter box, folder path (breadcrumb; the pencil turns it into a field + Go), parent-folder button, refresh, new file (Ctrl+N, adds `.md`, refuses duplicates and illegal characters), subfolders navigable. A blank file (top bar, welcome screen, or Ctrl+N with no folder) starts without a name and asks for a place at the first save; until then it is listed under "Not saved yet". Close folder (Home button in the top bar, File menu) returns to the welcome screen, which lists files with unsaved edits; the next start then opens there too. The welcome screen also lists the last five folders and files (`src/components/recent.tsx`): a folder counts when it was opened as such, not when it was browsed to. An entry that no longer exists says so and leaves the list.
 3. Source: line numbers, Markdown highlighting, list continuation on Enter, Tab / Shift+Tab indent, wrap toggle (Alt+Z).
 4. Preview: GFM tables, task lists, fenced code, front matter shown as a block, heading anchors, `[x](other.md)` opens that file in the app, web links open in the default browser, local images via the bridge (8 MB cap), remote images allowed.
 5. Proportional scroll sync between source and preview.

@@ -36,6 +36,8 @@ export interface MdDesk {
     folderOf(path: string): Promise<string | null>
     /** The file's path in an open folder, once there is one. The old path stops working. */
     settle(path: string): Promise<string | null>
+    /** Asks the browser for the folder or file of a path from an earlier visit, and returns its path now; null when refused. Must run from a click. */
+    allow(path: string): Promise<string | null>
     lastFolder(): Promise<{ path: string; name: string; granted: boolean } | null>
     /** Must run from a click: the browser asks the person. */
     allowLastFolder(): Promise<boolean>

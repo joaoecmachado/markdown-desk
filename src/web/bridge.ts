@@ -84,15 +84,20 @@ async function write(path: string, data: string, create: boolean) {
   await out.close() // the file on disk is replaced only here
 }
 
-/** The name a handle is listed under. The same folder keeps its name; another one with that name gets a number. */
+/** The name a handle is listed under. It keeps that name in later visits, because saved paths start with it; another one with that name gets a number. */
 async function register<H extends Dir | File_>(map: Map<string, H>, handle: H) {
   for (const [name, h] of map) if (await h.isSameEntry(handle)) return map.set(name, handle) && name
-  // The last folder's name stays free for it, even before the browser allows it again: saved paths start with it.
-  const last = (map as unknown) === roots ? await recall() : undefined
-  if (last && (await last.handle.isSameEntry(handle))) return map.set(last.name, handle) && last.name
+  const isRoot = (map as unknown) === roots
+  const before: Known[] = isRoot ? await folders() : await files()
+  for (const k of before) if (await k.handle.isSameEntry(handle)) return map.set(k.name, handle) && k.name
+  const recent = Object.values(JSON.parse(localStorage.getItem("mdd.recent") ?? "{}") as Record<string, string[]>).flat()
+  const taken = (n: string) => {
+    const path = isRoot ? `/${n}` : `/${LOOSE}/${n}`
+    return map.has(n) || n === LOOSE || before.some((k) => k.name === n) || recent.some((p) => p === path || p.startsWith(path + "/"))
+  }
   const [, stem, ext] = /^(.+?)(\.[^.]+)?$/.exec(handle.name) ?? ["", handle.name || "Folder", ""]
   let name = stem + (ext ?? "")
-  for (let n = 2; map.has(name) || name === LOOSE || name === last?.name; n++) name = `${stem} (${n})${ext ?? ""}`
+  for (let n = 2; taken(name); n++) name = `${stem} (${n})${ext ?? ""}`
   map.set(name, handle)
   return name
 }
@@ -105,7 +110,10 @@ async function adopt(handle: Dir | File_): Promise<string> {
     await register(roots, known)
     return (await inRoots(handle))!
   }
-  return `/${LOOSE}/${await register(loose, handle as File_)}`
+  const name = await register(loose, handle as File_)
+  const others = (await files()).filter((k) => k.name !== name)
+  await db("readwrite", (s) => s.put([{ name, handle }, ...others].slice(0, KEPT), "files")).catch(() => {})
+  return `/${LOOSE}/${name}`
 }
 async function inRoots(handle: Dir | File_) {
   for (const [name, root] of roots) {
@@ -127,6 +135,8 @@ const picked = async (ask: () => Promise<Dir | File_>) => {
 /** Saved when a folder is shown, not when it is picked: going back to an earlier folder counts too. */
 let remembered = ""
 type Last = { name: string; handle: Dir }
+type Known = { name: string; handle: Dir | File_ }
+const KEPT = 20
 function db<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     const open = indexedDB.open("markdown-desk", 1)
@@ -142,14 +152,30 @@ function db<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
 }
 async function remember(last: Last) {
   await db("readwrite", (s) => s.put(last, "folder"))
-  const others: Dir[] = []
-  for (const h of await folders()) if (!(await h.isSameEntry(last.handle))) others.push(h)
-  await db("readwrite", (s) => s.put([last.handle, ...others].slice(0, 20), "folders"))
+  const others = (await folders()).filter((k) => k.name !== last.name)
+  await db("readwrite", (s) => s.put([last, ...others].slice(0, KEPT), "folders"))
 }
 /** Folders shown before, newest first: a file opened on its own is shown in one of these if it is there. */
-const folders = () => db<Dir[] | undefined>("readonly", (s) => s.get("folders")).then((f) => f ?? [], () => [])
+async function folders(): Promise<Last[]> {
+  const stored = await db<(Last | Dir)[] | undefined>("readonly", (s) => s.get("folders")).catch(() => undefined)
+  if (!stored) return []
+  const out: Last[] = stored.filter((k): k is Last => "handle" in k)
+  if (out.length === stored.length) return out
+  // Up to version 2.1 only the handles were kept, without the names they were listed under.
+  const last = await recall()
+  if (last && !out.some((k) => k.name === last.name)) out.push(last)
+  for (const h of stored) {
+    if ("handle" in h || (last && (await h.isSameEntry(last.handle)))) continue
+    let name = h.name
+    for (let n = 2; out.some((k) => k.name === name); n++) name = `${h.name} (${n})`
+    out.push({ name, handle: h })
+  }
+  return out
+}
+/** Files opened on their own before. */
+const files = () => db<{ name: string; handle: File_ }[] | undefined>("readonly", (s) => s.get("files")).then((f) => f ?? [], () => [])
 async function knownFolder(file: Dir | File_) {
-  for (const h of await folders()) if (await h.resolve(file).catch(() => null)) return h
+  for (const { handle } of await folders()) if (await handle.resolve(file).catch(() => null)) return handle
   return null
 }
 const recall = () => db<Last | undefined>("readonly", (s) => s.get("folder")).catch(() => undefined)
@@ -337,6 +363,17 @@ const bridge: MdDesk = {
       const now = file && (await inRoots(file))
       if (now) loose.delete(name)
       return now || null
+    },
+    async allow(path) {
+      const [name, file] = split(path)
+      const single = name === LOOSE
+      if (single ? loose.has(file) : roots.has(name)) return path
+      const known = (single ? await files() : await folders()).find((k) => k.name === (single ? file : name))
+      if (!known) throw missing()
+      if ((await known.handle.requestPermission({ mode: "readwrite" })) !== "granted") return null
+      if (single) return adopt(known.handle)
+      roots.set(name, known.handle as Dir)
+      return path
     },
     async lastFolder() {
       const last = await recall()

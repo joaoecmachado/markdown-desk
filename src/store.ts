@@ -38,12 +38,18 @@ const saved = {
   },
 }
 
+type Recent = { dirs: string[]; files: string[] }
+const RECENT = 5
+const savedRecent = (): Recent => ({ dirs: [], files: [], ...saved.get<Partial<Recent>>("recent", {}) })
+
 type State = {
   ready: boolean
   /** Web: the last folder, when the browser wants a click before giving it back. */
   reopen: string | null
   /** Web: a new version is waiting. */
   updateReady: boolean
+  /** Shown on the home screen, newest first. */
+  recent: Recent
   dir: string
   listing: { dirs: string[]; files: string[] }
   cur: string | null
@@ -61,6 +67,7 @@ export const useDesk = create<State>(() => ({
   ready: false,
   reopen: null,
   updateReady: false,
+  recent: savedRecent(),
   dir: "",
   listing: { dirs: [], files: [] },
   cur: null,
@@ -84,6 +91,32 @@ const patchDoc = (path: string, patch: Partial<Doc>) => {
   set((s) => (s.docs[k] ? { docs: { ...s.docs, [k]: { ...s.docs[k], ...patch } } } : s))
 }
 const fail = (message: string) => toast.error(message)
+
+/* ---------- Recently opened ---------- */
+/** Reads the saved list first: another window may have changed it. */
+function editRecent(change: (r: Recent) => Recent) {
+  const recent = change(savedRecent())
+  set({ recent })
+  saved.set("recent", recent)
+}
+const without = (list: string[], path: string) => list.filter((p) => !paths.same(p, path))
+const addRecent = (kind: keyof Recent, path: string) =>
+  editRecent((r) => ({ ...r, [kind]: [path, ...without(r[kind], path)].slice(0, RECENT) }))
+export const forgetRecent = (path: string) => editRecent((r) => ({ dirs: without(r.dirs, path), files: without(r.files, path) }))
+export const clearRecent = () => editRecent(() => ({ dirs: [], files: [] }))
+export async function openRecent(path: string) {
+  try {
+    const now = web ? await web.allow(path) : path
+    if (!now) return false
+    if (now !== path) forgetRecent(path)
+    return await openPath(now)
+  } catch (e) {
+    fail(`Can't open ${paths.base(path)}: ${explain(e)}.`)
+    if (gone(e)) forgetRecent(path)
+    return false
+  }
+}
+const gone = (e: unknown) => String((e as Error).message).startsWith("ENOENT")
 
 /* ---------- Folders ---------- */
 async function list(dir: string) {
@@ -113,6 +146,7 @@ export async function openDir(dir: string, { silent = false } = {}) {
     const listing = await list(dir)
     if (turn !== dirTurn) return false
     set({ dir, listing })
+    if (get().reopen && dir !== web?.loose) set({ reopen: null }) // this is the last folder now
     saved.set("dir", dir)
     await settle()
     return true
@@ -158,6 +192,7 @@ export async function openFile(path: string, anchor: string | null = null) {
   set({ cur: doc.path, anchor })
   if (doc.untitled) return true // nothing on disk to remember or check
   saved.set("file", doc.path)
+  addRecent("files", doc.path)
   if (cached) await checkFile(doc.path)
   return true
 }
@@ -173,11 +208,16 @@ export async function openPath(typed: string) {
   try {
     const path = await desk.fs.realpath(wanted)
     const st = await desk.fs.stat(path)
-    if (st.isDirectory) return await openDir(path)
+    if (st.isDirectory) {
+      if (!(await openDir(path))) return false
+      addRecent("dirs", path)
+      return true
+    }
     if (MD.test(path)) return await goToFile(path)
     fail(`Can't open ${paths.base(path)}: it isn't a .md, .markdown or .mdx file.`)
   } catch (e) {
     fail(`Can't open ${wanted}: ${explain(e)}.`)
+    if (gone(e)) forgetRecent(wanted)
   }
   return false
 }
@@ -230,6 +270,7 @@ async function saveNew(doc: Doc): Promise<boolean> {
     toast.success(`Saved ${paths.base(path)}`, { id: "saved" })
     const dir = paths.parent(path)
     if (wasOpen) saved.set("file", path)
+    addRecent("files", path)
     if (dir && (wasOpen || paths.same(dir, get().dir))) await openDir(dir)
     return true
   } catch (e) {
@@ -352,6 +393,7 @@ async function settle() {
     const [from, to] = [paths.key(old), paths.key(path)]
     editor.rename(from, to)
     if (paths.same(old, get().cur)) saved.set("file", path)
+    editRecent((r) => ({ ...r, files: r.files.map((p) => (paths.same(p, old) ? path : p)) }))
     set((s) => {
       const { [from]: doc, ...docs } = s.docs
       docs[to] = { ...doc, path }
@@ -448,6 +490,7 @@ async function restore() {
   const dir = saved.get<string | null>("dir", null)
   const file = saved.get<string | null>("file", null)
   if (!dir || !(await openDir(dir, { silent: true }))) return false
+  if (!get().recent.dirs.length) addRecent("dirs", dir)
   if (file && paths.same(paths.parent(file), dir) && get().listing.files.some((n) => paths.same(paths.join(dir, n), file)))
     await openFile(file)
   return true

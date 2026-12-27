@@ -3,6 +3,7 @@ import { Columns } from "@/components/columns"
 import { Logo } from "@/components/logo"
 import { NewFileDialog } from "@/components/new-file-dialog"
 import { QuickOpen } from "@/components/quick-open"
+import { Recent } from "@/components/recent"
 import { StatusBar } from "@/components/status-bar"
 import { TopBar } from "@/components/top-bar"
 import { Button } from "@/components/ui/button"
@@ -45,7 +46,8 @@ function Welcome() {
   const docs = useDesk((s) => s.docs)
   const unsaved = useMemo(() => dirtyDocs(useDesk.getState()), [docs])
   return (
-    <Empty>
+    <div className="min-h-0 flex-1 overflow-y-auto">
+    <Empty className="min-h-full">
       <EmptyHeader>
         <EmptyMedia>
           <Logo className="w-14" />
@@ -56,7 +58,7 @@ function Welcome() {
           drop a file or folder here, or start with a blank file.
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent className="max-w-lg">
+      <EmptyContent className="max-w-xl">
         <div className="flex flex-wrap justify-center gap-2">
           {last && <Button onClick={reopen}>Reopen {last}</Button>}
           <Button variant={last ? "outline" : "default"} onClick={pickFolder}>
@@ -80,7 +82,9 @@ function Welcome() {
             ))}
           </section>
         )}
+        <Recent />
       </EmptyContent>
     </Empty>
+    </div>
   )
 }
