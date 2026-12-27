@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react"
 import { Columns } from "@/components/columns"
+import { GoToHeading } from "@/components/go-to-heading"
 import { Logo } from "@/components/logo"
 import { NewFileDialog } from "@/components/new-file-dialog"
 import { QuickOpen } from "@/components/quick-open"
@@ -36,6 +37,7 @@ export function App() {
       </div>
       <NewFileDialog />
       <QuickOpen />
+      <GoToHeading />
       <Toaster theme={theme} position="bottom-right" offset={{ bottom: 40, right: 16 }} />
     </TooltipProvider>
   )

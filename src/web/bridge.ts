@@ -69,7 +69,7 @@ async function find(path: string): Promise<Dir | File_ | "loose"> {
     throw e
   }
 }
-async function write(path: string, data: string, create: boolean) {
+async function write(path: string, data: string | Blob, create: boolean) {
   const file = await fileAt(path, create)
   // Dropped files and files opened from the desktop start out read-only; the browser asks at the first save.
   if ((await file.queryPermission({ mode: "readwrite" })) !== "granted" && (await file.requestPermission({ mode: "readwrite" })) !== "granted")
@@ -216,11 +216,11 @@ function action(e: KeyboardEvent): string | null {
   const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
   if (e.altKey && !mod && !e.shiftKey && !e.ctrlKey && !e.metaKey) return { KeyZ: "toggle-wrap", KeyN: "new-file" }[e.code] ?? null
   if (!mod) return null
-  if (e.altKey) return !e.shiftKey && e.code === "KeyS" ? "save-all" : null
+  if (e.altKey) return e.shiftKey ? null : e.code === "KeyS" ? "save-all" : mac && e.code === "KeyF" ? "replace" : null
   const key = e.key.toLowerCase()
   if (e.shiftKey) return key === "o" ? "open-file" : null
   const digit = { Digit1: "toggle-files", Digit2: "toggle-source", Digit3: "toggle-preview" }[e.code]
-  return digit ?? { n: "new-file", o: "open-folder", p: "quick-open", s: "save" }[key] ?? null
+  return digit ?? { n: "new-file", o: "open-folder", p: "quick-open", s: "save", f: "find", g: "headings", ...(mac ? {} : { h: "replace" }) }[key] ?? null
 }
 const mac = /mac/i.test(navigator.platform)
 
@@ -286,6 +286,10 @@ const bridge: MdDesk = {
       if (split(path)[0] === LOOSE) throw new Error("open a folder first, new files need one")
       if (await bridge.fs.exists(path)) throw new Error("EEXIST: the file exists")
       await write(path, data, true)
+    }),
+    createImage: coded(async (path, base64) => {
+      if (await bridge.fs.exists(path)) throw new Error("EEXIST: the file exists")
+      await write(path, new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]), true)
     }),
     exists: coded((path) => find(path).then(() => true, (e) => {
       if (e.name === "NotFoundError" || String(e.message).startsWith("ENOENT")) return false

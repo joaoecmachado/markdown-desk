@@ -1,11 +1,14 @@
 // The source editor. One CodeMirror view lives for the whole session, so hiding the column keeps the undo history.
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands"
+import { defaultKeymap, history, historyKeymap, isolateHistory, indentLess, indentMore } from "@codemirror/commands"
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown"
 import { yamlFrontmatter } from "@codemirror/lang-yaml"
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language"
+import { findNext, findPrevious, openSearchPanel, search, closeSearchPanel } from "@codemirror/search"
 import { Compartment, EditorState, Transaction } from "@codemirror/state"
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view"
 import { tags as t } from "@lezer/highlight"
+import { findPanel, showReplace } from "@/components/find-panel"
+import { type Edit, makeLink, toggleMark } from "@/lib/format"
 
 const theme = EditorView.theme({
   "&": { height: "100%", fontSize: "13.5px", backgroundColor: "var(--background)", color: "var(--foreground)" },
@@ -17,6 +20,10 @@ const theme = EditorView.theme({
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 6px 0 14px", fontSize: "12px", opacity: "0.7" },
   ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
   ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--foreground)" },
+  ".cm-panels": { backgroundColor: "transparent", color: "inherit", zIndex: "5" },
+  ".cm-panels-top": { border: "none" },
+  ".cm-searchMatch": { backgroundColor: "color-mix(in oklab, var(--foreground) 12%, transparent)", borderRadius: "2px" },
+  ".cm-searchMatch-selected": { backgroundColor: "color-mix(in oklab, var(--foreground) 30%, transparent)" },
   ".cm-cursor": { borderLeftColor: "var(--foreground)" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {
     backgroundColor: "color-mix(in oklab, var(--foreground) 18%, transparent)",
@@ -37,6 +44,21 @@ const wrapping = new Compartment()
 let wrapOn = true
 let onEdit: (text: string) => void = () => {}
 let onScroll: (fraction: number) => void = () => {}
+let onImage: (image: File) => void = () => {}
+
+function apply(v: EditorView, { changes, anchor, head }: Edit) {
+  // Its own step for undo, apart from what was typed just before.
+  v.dispatch({ changes, selection: { anchor, head }, scrollIntoView: true, userEvent: "input", annotations: isolateHistory.of("full") })
+  return true
+}
+const mark = (size: 1 | 2) => (v: EditorView) => {
+  const { from, to } = v.state.selection.main
+  return apply(v, toggleMark(v.state.doc.toString(), from, to, size))
+}
+const link = (v: EditorView) => {
+  const { from, to } = v.state.selection.main
+  return apply(v, makeLink(v.state.doc.toString(), from, to))
+}
 
 const extensions = () => [
   lineNumbers(),
@@ -51,7 +73,23 @@ const extensions = () => [
   theme,
   EditorView.contentAttributes.of({ "aria-label": "Markdown source" }),
   wrapping.of(wrapOn ? EditorView.lineWrapping : []),
+  search({ top: true, literal: true, createPanel: findPanel }),
+  EditorView.domEventHandlers({
+    paste(e) {
+      // Text wins: a copy from a document or a spreadsheet often carries a picture of itself too.
+      const image = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"))
+      if (!image || e.clipboardData!.getData("text/plain")) return false
+      e.preventDefault()
+      onImage(image)
+      return true
+    },
+  }),
   keymap.of([
+    { key: "Mod-b", run: mark(2) },
+    { key: "Mod-i", run: mark(1) },
+    { key: "Mod-k", run: link },
+    { key: "F3", run: findNext, shift: findPrevious, preventDefault: true },
+    { key: "Escape", run: closeSearchPanel },
     {
       key: "Tab",
       run: (v) => {
@@ -84,8 +122,9 @@ const kept = new Map<string, { state: EditorState; top: number }>()
 let current: string | null = null
 
 export const editor = {
-  bind(handlers: { edit: typeof onEdit; scroll: typeof onScroll }) {
+  bind(handlers: { edit: typeof onEdit; scroll: typeof onScroll; image: typeof onImage }) {
     onEdit = handlers.edit
+    onImage = handlers.image
     onScroll = handlers.scroll
   },
   mount(host: HTMLElement) {
@@ -120,7 +159,7 @@ export const editor = {
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: text },
       selection: { anchor: Math.min(anchor, text.length), head: Math.min(head, text.length) },
-      annotations: Transaction.remote.of(true),
+      annotations: [Transaction.remote.of(true), isolateHistory.of("full")],
     })
     scroller.scrollTop = top
   },
@@ -132,4 +171,24 @@ export const editor = {
     scroller.scrollTop = fraction * (scroller.scrollHeight - scroller.clientHeight)
   },
   focus: () => view.focus(),
+  /** Opens the find bar, with the selected text in it. */
+  find(replace: boolean) {
+    showReplace(replace)
+    openSearchPanel(view)
+    const field = view.dom.querySelector<HTMLInputElement>("[main-field]")
+    field?.focus() // not in the bar itself: it also appears when going back to a file that had it open
+    field?.select()
+  },
+  bold: () => mark(2)(view),
+  italic: () => mark(1)(view),
+  link: () => link(view),
+  /** Puts text in place of the selection, with the cursor after it. */
+  insert(text: string) {
+    const { from, to } = view.state.selection.main
+    apply(view, { changes: [{ from, to, insert: text }], anchor: from + text.length, head: from + text.length })
+  },
+  goTo(pos: number) {
+    const at = Math.min(pos, view.state.doc.length)
+    view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "start" }) })
+  },
 }

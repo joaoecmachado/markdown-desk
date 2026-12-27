@@ -2,10 +2,12 @@
 import { toast } from "sonner"
 import { create } from "zustand"
 import { editor } from "@/editor"
+import * as drafts from "@/lib/drafts"
 import { links } from "@/lib/links"
 import { makePaths } from "@/lib/paths"
 import { badFileName, byName, explain, MD, norm, toDisk, usesCrlf } from "@/lib/text"
 import type { ThemeMode } from "@/mdDesk"
+import { print, savePdf } from "@/print"
 
 export const desk = window.mdDesk
 const web = desk.web
@@ -57,7 +59,7 @@ type State = {
   wrap: boolean
   theme: ThemeMode
   layout: { filesW: number; srcF: number; hidden: Column[] }
-  dialog: "new-file" | "quick-open" | null
+  dialog: "new-file" | "quick-open" | "headings" | null
   anchor: string | null
 }
 const layout = { ...DEFAULT_LAYOUT, hidden: [], ...saved.get<Partial<State["layout"]>>("layout", {}) }
@@ -197,9 +199,45 @@ export async function openFile(path: string, anchor: string | null = null) {
   return true
 }
 export async function goToFile(path: string, anchor: string | null = null) {
-  const dir = paths.parent(path)
-  if (dir && !paths.same(dir, get().dir) && !(await openDir(dir))) return false
+  try {
+    const now = await reach(path)
+    if (now == null) return false
+    path = now
+    const dir = paths.parent(path)
+    if (dir && !paths.same(dir, get().dir)) {
+      if (isDirty(docOf(get(), path))) await desk.fs.stat(dir) // fails when it is gone
+      if (!(await openDir(dir))) return false
+    }
+  } catch (e) {
+    const doc = docOf(get(), path)
+    if (!isDirty(doc) || !gone(e)) {
+      fail(`Can't open ${paths.base(path)}: ${explain(e)}.`)
+      return false
+    }
+    // Unsaved edits of a file whose folder is gone: they stay, as a new file.
+    path = freeName(paths.base(path))
+    moveDoc(doc!.path, path)
+    patchDoc(path, { untitled: true, text: "", crlf: false })
+    toast.info(`The folder of ${path} no longer exists`, { description: "Saving asks for a new place." })
+  }
   return openFile(path, anchor)
+}
+/** Web: a path from an earlier visit may need the person's permission, and may lead to another path. Null when refused. */
+async function reach(path: string) {
+  if (!web || docOf(get(), path)?.untitled) return path
+  const now = await web.allow(path)
+  if (now && now !== path && docOf(get(), path)) moveDoc(path, now)
+  return now
+}
+/** The file is now known under another path. Its edits and undo move along. */
+function moveDoc(old: string, path: string) {
+  const [from, to] = [paths.key(old), paths.key(path)]
+  editor.rename(from, to)
+  set((s) => {
+    const { [from]: doc, ...docs } = s.docs
+    docs[to] = { ...doc, path }
+    return { docs, cur: paths.same(old, s.cur) ? path : s.cur }
+  })
 }
 /** A typed, dropped or passed path: a folder or a Markdown file. */
 export async function openPath(typed: string) {
@@ -223,18 +261,22 @@ export async function openPath(typed: string) {
 }
 
 export async function saveFile(path = get().cur, { quiet = false } = {}): Promise<boolean> {
-  const doc = path == null ? undefined : docOf(get(), path)
+  let doc = path == null ? undefined : docOf(get(), path)
   if (!doc || doc.draft == null) return true
   if (doc.untitled) return saveNew(doc)
-  const text = doc.draft
   const name = paths.base(doc.path)
   try {
-    const now = await desk.fs.stat(doc.path).then((s) => s.mtimeMs, (e) => {
-      if (String(e.message).startsWith("ENOENT")) return doc.mtime // deleted on disk: saving brings it back
+    const at = await reach(doc.path)
+    if (at == null) throw new Error("EACCES: refused")
+    doc = docOf(get(), at)!
+    if (doc.draft == null) return true
+    const { path, draft: text, mtime } = doc
+    const now = await desk.fs.stat(path).then((s) => s.mtimeMs, (e) => {
+      if (gone(e)) return mtime // deleted on disk: saving brings it back
       throw e
     })
-    if (Math.abs(now - doc.mtime) > 1) {
-      warnChanged(doc.path, now)
+    if (Math.abs(now - mtime) > 1) {
+      warnChanged(path, now)
       return false
     }
     await desk.fs.writeFile(doc.path, toDisk(text, doc.crlf))
@@ -315,7 +357,9 @@ async function checkFile(path: string) {
     const { mtimeMs } = await desk.fs.stat(path)
     const doc = docOf(get(), path)!
     if (doc.mtime !== before.mtime || Math.abs(mtimeMs - doc.mtime) <= 1) return
-    if (doc.draft == null) await reload(path)
+    if (doc.draft == null) return await reload(path)
+    const disk = await read(path)
+    if (disk.text === docOf(get(), path)!.draft) patchDoc(path, disk) // recovered edits that had been saved after all
     else warnChanged(path, mtimeMs)
   } catch {}
 }
@@ -325,12 +369,74 @@ async function checkDisk() {
   if (cur) await checkFile(cur)
 }
 
+/* ---------- Unsaved edits that survive a crash ---------- */
+/** A name for a file without a place, that no other one has. */
+function freeName(name: string) {
+  const { docs } = get()
+  let path = name
+  for (let n = 2; isDirty(docs[paths.key(path)]); n++) path = name.replace(MD, ` ${n}$&`)
+  return path
+}
+async function recoverDrafts(again = true) {
+  const { count, waiting } = await drafts.recover((key, doc) => {
+    if (doc.untitled) doc.path = freeName(doc.path)
+    else if (isDirty(docOf(get(), doc.path))) return null
+    key = paths.key(doc.path)
+    const open = paths.same(doc.path, get().cur)
+    set((s) => ({ docs: { ...s.docs, [key]: doc } }))
+    if (open) editor.replace(doc.draft!)
+    return key
+  })
+  if (count) toast.info(count === 1 ? "Recovered 1 file with unsaved changes" : `Recovered ${count} files with unsaved changes`, { id: "recovered", duration: 10_000 })
+  // After a reload, the page that was here before may still be closing.
+  if (waiting && again) setTimeout(() => recoverDrafts(false), 500)
+}
+/** Back to the last saved version. Undo brings the edits back. */
+export function discardChanges() {
+  const doc = docOf(get())
+  if (!isDirty(doc)) return
+  patchDoc(doc!.path, { draft: null })
+  editor.replace(doc!.text)
+  toast.dismiss("disk:" + paths.key(doc!.path))
+  toast.info(`Discarded the changes in ${paths.base(doc!.path)}`, { id: "discarded", description: `${mod}Z in the source brings them back.` })
+  if (!doc!.untitled) checkFile(doc!.path)
+}
+
+/* ---------- Pictures from the clipboard ---------- */
+const PICTURES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" }
+/** Saves the picture beside the open file and links to it at the cursor. */
+export async function pasteImage(image: File) {
+  const doc = docOf(get())
+  if (!doc) return
+  const dir = paths.parent(doc.path)
+  if (doc.untitled || !dir) return fail("Can't paste the image: save this file first, so that the image can go beside it.")
+  if (dir === web?.loose) return fail("Can't paste the image: choose Show its folder first, so that the image can go beside this file.")
+  const ext = PICTURES[image.type]
+  if (!ext) return fail("Can't paste the image: only PNG, JPEG, GIF and WebP images can be pasted.")
+  if (image.size > 8e6) return fail("Can't paste the image: it is larger than 8 MB.")
+  try {
+    const data = await new Promise<string>((resolve, reject) => {
+      const r = new FileReader()
+      r.onload = () => resolve(String(r.result))
+      r.onerror = () => reject(r.error)
+      r.readAsDataURL(image)
+    })
+    const stem = paths.base(doc.path).replace(MD, "")
+    let name = ""
+    for (let n = 1; !name || (await desk.fs.exists(paths.join(dir, name))); n++) name = `${stem}-image-${n}.${ext}`
+    await desk.fs.createImage(paths.join(dir, name), data.slice(data.indexOf(",") + 1))
+    if (paths.same(doc.path, get().cur)) editor.insert(`![](${encodeURIComponent(name).replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29"))})`)
+    toast.success(`Saved ${name}`, { id: "saved", description: "The image is beside this file." })
+  } catch (e) {
+    fail(`Couldn't save the image: ${explain(e)}.`)
+  }
+}
+
 /* ---------- New file ---------- */
 /** An empty file to write in straight away. It gets a name and a place at the first save. */
 export async function newBlank() {
   const { docs, layout } = get()
-  let path = "Untitled.md"
-  for (let n = 2; isDirty(docs[paths.key(path)]); n++) path = `Untitled ${n}.md`
+  const path = freeName("Untitled.md")
   const k = paths.key(path)
   if (!docs[k]) set((s) => ({ docs: { ...s.docs, [k]: { path, text: "", draft: null, crlf: false, mtime: 0, untitled: true } } }))
   if (layout.hidden.includes("source")) toggleColumn("source")
@@ -378,6 +484,12 @@ export async function setTheme(theme: ThemeMode) {
   set({ theme })
   await desk.setTheme(theme)
 }
+export function find(replace: boolean) {
+  const { cur, dialog, layout } = get()
+  if (!cur || dialog) return
+  if (layout.hidden.includes("source")) toggleColumn("source")
+  requestAnimationFrame(() => editor.find(replace)) // the column may only just be appearing
+}
 export const setDialog = (dialog: State["dialog"]) => set({ dialog })
 export const clearAnchor = () => set({ anchor: null })
 
@@ -390,15 +502,9 @@ async function settle() {
     if (!paths.same(paths.parent(old), web.loose)) continue
     const path = await web.settle(old)
     if (!path) continue
-    const [from, to] = [paths.key(old), paths.key(path)]
-    editor.rename(from, to)
     if (paths.same(old, get().cur)) saved.set("file", path)
     editRecent((r) => ({ ...r, files: r.files.map((p) => (paths.same(p, old) ? path : p)) }))
-    set((s) => {
-      const { [from]: doc, ...docs } = s.docs
-      docs[to] = { ...doc, path }
-      return { docs, cur: paths.same(old, s.cur) ? path : s.cur }
-    })
+    moveDoc(old, path)
   }
 }
 export async function showFolder() {
@@ -427,9 +533,26 @@ const MENU: Record<string, () => unknown> = {
   "report-bug": () => void window.open(links["report-bug"]),
   "suggest-idea": () => void window.open(links["suggest-idea"]),
   "quick-open": () => setDialog("quick-open"),
+  find: () => find(false),
+  replace: () => find(true),
+  headings: () => get().cur && setDialog("headings"),
+  bold: () => get().cur && editor.bold(),
+  italic: () => get().cur && editor.italic(),
+  link: () => get().cur && editor.link(),
+  print: () => print(),
+  "save-pdf": () => savePdf(),
+  discard: discardChanges,
+  "discard-and-close": async () => {
+    await drafts.discardAll()
+    desk.closeNow()
+  },
   save: () => saveFile(),
   "save-all": saveAll,
-  "save-all-and-close": async () => (await saveAll()) && desk.closeNow(),
+  "save-all-and-close": async () => {
+    if (!(await saveAll())) return
+    await drafts.flush()
+    desk.closeNow()
+  },
   reveal: () => {
     const { cur, dir } = get()
     const path = cur && !docOf(get())?.untitled ? cur : dir
@@ -450,6 +573,12 @@ export function connect() {
     document.title = s.cur ? `${isDirty(docOf(s)) ? "● " : ""}${paths.base(s.cur)} - Markdown Desk` : "Markdown Desk"
     const n = dirtyDocs(s).length
     if (n !== sent) desk.setDirty((sent = n))
+  }
+  let docs: State["docs"] | null = null
+  const keepDrafts = () => {
+    if (docs === get().docs) return
+    docs = get().docs
+    drafts.keep(new Map(Object.entries(docs).filter(([, d]) => isDirty(d))))
   }
   const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files")
   const over = (e: DragEvent) => {
@@ -472,14 +601,19 @@ export function connect() {
     if (path) openPath(path)
   }
   addEventListener("focus", checkDisk)
+  addEventListener("blur", drafts.flush)
+  addEventListener("pagehide", drafts.flush)
   addEventListener("dragover", over, true)
   addEventListener("drop", drop, true)
   const off = [
     useDesk.subscribe(showDirty),
+    useDesk.subscribe(keepDrafts),
     web?.onUpdate(() => set({ updateReady: true })) ?? (() => {}),
     desk.onMenu((action) => MENU[action]?.()),
     desk.onOpenPath((p) => started.then(() => openPath(p))),
     () => removeEventListener("focus", checkDisk),
+    () => removeEventListener("blur", drafts.flush),
+    () => removeEventListener("pagehide", drafts.flush),
     () => removeEventListener("dragover", over, true),
     () => removeEventListener("drop", drop, true),
   ]
@@ -500,6 +634,7 @@ let done = () => {}
 const started = new Promise<void>((r) => (done = r))
 export async function start() {
   set({ theme: await desk.getTheme() })
+  await recoverDrafts()
   const asked = await desk.initialPath()
   if (!asked || !(await openPath(asked))) {
     const last = await web?.lastFolder()

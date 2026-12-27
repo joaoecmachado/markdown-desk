@@ -10,6 +10,8 @@ export interface MdDesk {
     writeFile(path: string, data: string): Promise<void>
     /** Fails with EEXIST instead of overwriting. */
     createFile(path: string, data: string): Promise<void>
+    /** A new picture, as base64. Fails with EEXIST instead of overwriting. */
+    createImage(path: string, base64: string): Promise<void>
     exists(path: string): Promise<boolean>
     realpath(path: string): Promise<string>
   }
@@ -18,6 +20,8 @@ export interface MdDesk {
   pickFile(from?: string): Promise<string | null>
   /** Asks where to save a new file and returns the path. The system asks before an existing file is replaced. */
   pickNewFile(name: string, from?: string): Promise<string | null>
+  /** Desktop only: asks for a place and prints the page there. Browsers do this in their print window. */
+  savePdf?(name: string, from?: string): Promise<string | null>
   reveal(path: string): Promise<void>
   initialPath(): Promise<string | null>
   getTheme(): Promise<ThemeMode>

@@ -9,6 +9,7 @@ const REPO = 'https://github.com/joaoecmachado/markdown-desk';
 const DEV_URL = app.isPackaged ? null : process.env.ELECTRON_RENDERER_URL || null;
 const INDEX = path.join(__dirname, 'renderer', 'index.html');
 const MARKDOWN = ['md', 'markdown', 'mdx'];
+const IMAGES = ['png', 'jpg', 'gif', 'webp'];
 const THEMES = ['system', 'light', 'dark'];
 
 let win = null;
@@ -108,16 +109,23 @@ async function askBeforeClose() {
       defaultId: 0, cancelId: 2, noLink: true,
     });
     if (response === 0) win?.webContents.send('menu', 'save-all-and-close');
-    if (response === 1) closeNow();
+    if (response === 1) {
+      // The page first drops the copies it keeps for recovery. If it doesn't answer, the window closes anyway.
+      const asked = win;
+      asked?.webContents.send('menu', 'discard-and-close');
+      setTimeout(() => { if (win && win === asked) closeNow(); }, 1500);
+    }
   } finally { asking = false; }
 }
-function closeNow() { closing = true; win?.close(); }
+function closeNow() { if (closing) return; closing = true; win?.close(); }
 
 /* ---------- Menu ---------- */
 function buildMenu() {
   const send = (action) => () => win?.webContents.send('menu', action);
   const mac = process.platform === 'darwin';
   const item = (label, action, accelerator) => ({ id: action, label, accelerator, click: send(action) });
+  // The editor handles these keys itself, only while it has the focus.
+  const inEditor = (label, action, accelerator) => ({ ...item(label, action, accelerator), registerAccelerator: false });
   const sep = { type: 'separator' };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ role: 'appMenu' }] : []),
@@ -132,11 +140,27 @@ function buildMenu() {
       item('Save', 'save', 'CmdOrCtrl+S'),
       item('Save All', 'save-all', 'CmdOrCtrl+Alt+S'),
       sep,
+      item('Discard Changes', 'discard'),
       item('Show in Folder', 'reveal'),
+      sep,
+      item('Print…', 'print'),
+      item('Save as PDF…', 'save-pdf'),
       sep,
       mac ? { role: 'close' } : { role: 'quit' },
     ] },
-    { role: 'editMenu' },
+    { label: '&Edit', submenu: [
+      { role: 'undo' }, { role: 'redo' },
+      sep,
+      { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
+      sep,
+      item('Find…', 'find', 'CmdOrCtrl+F'),
+      item('Replace…', 'replace', mac ? 'Alt+Cmd+F' : 'Ctrl+H'),
+      item('Go to Heading…', 'headings', 'CmdOrCtrl+G'),
+      sep,
+      inEditor('Bold', 'bold', 'CmdOrCtrl+B'),
+      inEditor('Italic', 'italic', 'CmdOrCtrl+I'),
+      inEditor('Link', 'link', 'CmdOrCtrl+K'),
+    ] },
     { label: '&View', submenu: [
       item('Files Column', 'toggle-files', 'CmdOrCtrl+1'),
       item('Source Column', 'toggle-source', 'CmdOrCtrl+2'),
@@ -192,6 +216,10 @@ function registerBridge() {
     await fsp.writeFile(absolute(p), data, 'utf8');
   });
   handle('fs:createFile', async (p, data) => fsp.writeFile(absolute(p), String(data), { encoding: 'utf8', flag: 'wx' }));
+  handle('fs:createImage', async (p, base64) => {
+    if (!IMAGES.includes(path.extname(absolute(p)).slice(1))) throw new Error('EINVAL: not a picture');
+    await fsp.writeFile(p, Buffer.from(String(base64), 'base64'), { flag: 'wx' });
+  });
   handle('fs:exists', async (p) => fs.existsSync(absolute(p)));
   handle('fs:realpath', async (p) => {
     const typed = text(p, 'path');
@@ -214,6 +242,18 @@ function registerBridge() {
     // The dialog asked about the typed name only, so the name with .md must be free.
     const p = `${r.filePath}.md`;
     if (fs.existsSync(p)) throw new Error(`EEXIST: ${p}`);
+    return p;
+  });
+  handle('savePdf', async (name, from) => {
+    const file = path.basename(text(name, 'name'));
+    const r = await dialog.showSaveDialog(win, { defaultPath: from ? path.join(absolute(from), file) : file, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return null;
+    const typed = path.extname(r.filePath).toLowerCase() === '.pdf';
+    const p = typed ? r.filePath : `${r.filePath}.pdf`;
+    // The dialog asked about the typed name only, so the name with .pdf must be free.
+    if (!typed && fs.existsSync(p)) throw new Error(`EEXIST: ${p}`);
+    const pageSize = ['US', 'CA', 'MX'].includes(app.getLocaleCountryCode()) ? 'Letter' : 'A4';
+    await fsp.writeFile(p, await win.webContents.printToPDF({ pageSize, printBackground: true, margins: { top: 0.7, bottom: 0.7, left: 0.7, right: 0.7 }, generateDocumentOutline: true }));
     return p;
   });
   handle('reveal', async (p) => shell.showItemInFolder(absolute(p)));

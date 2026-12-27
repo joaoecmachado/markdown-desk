@@ -12,7 +12,10 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 - Start with a blank file and choose where to keep it when you save.
 - Go back to a recent folder or file from the home screen.
 - Resize or hide any column. Widths, the last folder and the last file come back next time.
-- Unsaved drafts stay when you switch files, and closing asks before anything is lost.
+- Unsaved drafts stay when you switch files, and closing asks before anything is lost. After a crash or a power cut they come back at the next start.
+- Find and replace in a file, and jump to any heading.
+- Paste an image: it is saved beside the file and linked.
+- Print the preview or save it as a PDF.
 - Line endings are kept: a CRLF file is saved as CRLF.
 - If another program changes the open file, it reloads, or you are asked when you have edits of your own.
 - Works offline. The only thing the app loads from the web is an image your own Markdown links to.
@@ -21,7 +24,7 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 
 Open **[joaoecmachado.github.io/markdown-desk](https://joaoecmachado.github.io/markdown-desk/)** in Microsoft Edge or Google Chrome on a computer. Nothing to download. Your files stay on your computer, and it works offline after the first visit. To keep it as an app, use the install icon in the address bar.
 
-It differs from the desktop app in a few ways: New file is Alt+N, you can't go above the folder you picked, a file opened on its own needs one click to show its folder, and the browser may ask for access to the folder again after a restart. Firefox and Safari can't open folders for a web page.
+It differs from the desktop app in a few ways: New file is Alt+N, you can't go above the folder you picked, a file opened on its own needs one click to show its folder, the browser may ask for access to the folder again after a restart, and unsaved edits are kept on your computer even if you choose to leave the page: open the app again to save or discard them. Firefox and Safari can't open folders for a web page.
 
 ## Install
 
@@ -51,6 +54,10 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+N | New file in this folder, or a blank file when no folder is open |
 | Ctrl+S, Ctrl+Alt+S | Save, save all |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Show or hide Files, Source, Preview |
+| Ctrl+F, Ctrl+H | Find, replace in this file |
+| F3, Shift+F3 | Next, previous match |
+| Ctrl+G | Go to a heading |
+| Ctrl+B, Ctrl+I, Ctrl+K | Bold, italic, link |
 | Alt+Z | Wrap long lines |
 | Tab, Shift+Tab | Indent, outdent |
 | Arrow keys on a divider | Resize; double-click resets |

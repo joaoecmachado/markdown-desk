@@ -31,7 +31,8 @@ src/mdDesk.d.ts     types for the bridge
 src/store.ts        state (Zustand) and all file logic: open, save, drafts, disk changes, menu actions
 src/editor.ts       the one CodeMirror 6 view, kept outside React so undo survives
 src/preview.ts      marked -> DOMPurify -> shadow root; links, images, headings
-src/lib/            path helpers, text helpers, Shiki highlighting (tokens, never HTML)
+src/print.ts        printing and PDF: a light copy of the preview in #print, shown only on paper
+src/lib/            path, text, formatting and heading helpers, drafts.ts (recovery), Shiki highlighting (tokens, never HTML)
 src/components/     app UI; src/components/ui/ is stock shadcn/ui (new-york, neutral)
 renderer/           build output, not committed
 ```
@@ -69,7 +70,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 - **Offline:** nothing is fetched at run time, except remote images in a document. Chromium's spell-check download is turned off in `main.js`. Libraries and fonts are bundled.
 - **Preview is sanitized:** Markdown → HTML goes through DOMPurify (no `style`, forms, iframes; task-list checkboxes kept but disabled). Never render file content unsanitized.
 - **Don't damage files:** line endings are preserved (a CRLF file is saved as CRLF); the editor works on `\n` internally. Files that are not UTF-8 are refused, because saving would corrupt them. A save never silently replaces a version changed on disk.
-- **Unsaved work:** per-file drafts survive switching files; a dot marks dirty files; closing with dirty files shows Save all / Don't save / Cancel (native dialog in `main.js`).
+- **Unsaved work:** per-file drafts survive switching files; a dot marks dirty files; closing with dirty files shows Save all / Don't save / Cancel (native dialog in `main.js`). `src/lib/drafts.ts` also copies unsaved edits to IndexedDB within half a second. Each window owns its copies through a Web Lock, and a starting window only takes over those of windows that are gone. Saving, discarding and Don't save delete them.
 - **External changes:** on window focus the folder list refreshes; an open file changed on disk reloads if clean, or offers "Reload from disk" if dirty.
 - **Paths:** Windows is the primary platform. Path helpers handle `C:\`, UNC roots and `/`; compare paths case-insensitively on win32.
 - **Builds are unsigned** on purpose (no certificates). Do not add signing config. The Microsoft Store package (`dist/*.appx`) is unsigned too: Microsoft signs it after review. It can't be installed directly, so it is a CI artifact (`markdown-desk-store`) and not part of GitHub releases. Its identity in `package.json` (`build.appx`) comes from Partner Center and must not change; every Store update needs a higher version.
@@ -85,6 +86,8 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 7. Column widths, hidden columns, wrap setting, theme, last folder and file, and window size persist between runs.
 8. Ctrl+1/2/3 toggle columns; at least one column always stays open; Ctrl+P quick open; double-click a divider resets it; dividers work from the keyboard.
 9. Help (question mark in the top bar, native Help menu): What's new opens the releases page; Report a bug and Suggest an idea open the forms in `.github/ISSUE_TEMPLATE` with only the app version and system filled in, never file names or text. The field ids in `bug.yml` must match `src/lib/links.ts`.
+10. Find and replace (Ctrl+F, Ctrl+H; F3 and Shift+F3), Go to heading (Ctrl+G), bold, italic and link (Ctrl+B, Ctrl+I, Ctrl+K in the source), Print, Save as PDF (desktop; browsers do it in the print window) and Discard changes, which undo takes back. "This file" in the top bar has the ones without a place of their own.
+11. A pasted image is saved beside the file as `name-image-1.png`, never over another file, and linked at the cursor. A file without a folder is refused with the reason.
 
 ## History
 

@@ -61,12 +61,12 @@ function colour(code: HTMLElement) {
   const text = code.textContent!.replace(/\n$/, "")
   const key = lang + "\n" + text
   const hit = codeCache.get(key)
-  if (hit) return paint(code, hit)
-  highlight(text, lang).then((lines) => {
+  if (hit) return void paint(code, hit)
+  return highlight(text, lang).then((lines) => {
     if (!lines) return
     if (codeCache.size > 300) codeCache.clear()
     codeCache.set(key, lines)
-    if (code.isConnected) paint(code, lines)
+    paint(code, lines)
   }, () => {})
 }
 
@@ -104,7 +104,8 @@ export const preview = {
     el.append(host)
     return () => host.remove()
   },
-  render(text: string, folder: string) {
+  /** Drawn at once; resolves when code colours and local images are in as well. */
+  render(text: string, folder: string): Promise<unknown> {
     dir = folder
     const { front, body } = splitFrontMatter(text)
     article.replaceChildren(sanitize(marked.parse(body, { gfm: true, async: false })) ?? "")
@@ -122,8 +123,17 @@ export const preview = {
       w.append(t)
     }
     for (const box of article.querySelectorAll("input[type=checkbox]")) box.closest("li")?.classList.add("task")
-    for (const code of article.querySelectorAll<HTMLElement>("pre > code")) colour(code)
-    for (const img of article.querySelectorAll("img")) localImage(img, dir)
+    return Promise.all([
+      ...[...article.querySelectorAll<HTMLElement>("pre > code")].map(colour),
+      ...[...article.querySelectorAll("img")].map((img) => localImage(img, dir)),
+    ])
+  },
+  /** Styles and content, for paper. */
+  copy: () => [style.cloneNode(true), article.cloneNode(true)],
+  /** The nth heading outside lists and quotes, as lib/headings counts them. */
+  goToHeading(n: number) {
+    const all = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter((h) => !h.closest("li,blockquote"))
+    all[n]?.scrollIntoView({ block: "start" })
   },
   goTo(anchor: string) {
     shadow.getElementById(anchor)?.scrollIntoView({ block: "start" })

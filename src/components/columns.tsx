@@ -4,13 +4,13 @@ import { FilesPane } from "@/components/files-pane"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { editor } from "@/editor"
 import { preview } from "@/preview"
-import { clearAnchor, DEFAULT_LAYOUT, docOf, onEdit, paths, setLayout, useDesk } from "@/store"
+import { clearAnchor, DEFAULT_LAYOUT, docOf, onEdit, pasteImage, paths, setLayout, useDesk } from "@/store"
 
 /* ---------- Proportional scroll sync. The side that moved first leads until it rests. ---------- */
 let leader = ""
 let rest: ReturnType<typeof setTimeout> | undefined
 let previewScroller: HTMLElement | null = null
-function lead(who: "source" | "preview") {
+function lead(who: "source" | "preview" | "both") {
   leader = who
   clearTimeout(rest)
   rest = setTimeout(() => (leader = ""), 140)
@@ -21,7 +21,13 @@ function syncFrom(who: "source" | "preview", fraction: number) {
   if (who === "preview") editor.scrollTo(fraction)
   else if (previewScroller) previewScroller.scrollTop = fraction * (previewScroller.scrollHeight - previewScroller.clientHeight)
 }
-editor.bind({ edit: onEdit, scroll: (f) => syncFrom("source", f) })
+editor.bind({ edit: onEdit, scroll: (f) => syncFrom("source", f), image: pasteImage })
+/** Takes both columns to a heading, without one pulling the other along. */
+export function showHeading(n: number, pos: number) {
+  lead("both")
+  editor.goTo(pos)
+  preview.goToHeading(n)
+}
 
 export function Columns() {
   const { filesW, srcF, hidden } = useDesk((s) => s.layout)

@@ -1,7 +1,7 @@
 {
   "name": "markdown-desk",
   "productName": "Markdown Desk",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A three-column Markdown editor for the files on your computer",
   "homepage": "https://github.com/joaoecmachado/markdown-desk",
   "repository": {
@@ -124,6 +124,7 @@
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/lang-yaml": "^6.1.4",
     "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.4",
     "@fontsource-variable/geist": "^5.3.1",

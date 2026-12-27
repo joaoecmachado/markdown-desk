@@ -102,3 +102,32 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* On paper: only the copy of the preview that src/print.ts makes, always in the light colours. */
+#print {
+  display: none;
+}
+@page {
+  margin: 18mm;
+}
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+  body > *:not(#print) {
+    display: none !important;
+  }
+  #print {
+    display: block;
+    color-scheme: light;
+    print-color-adjust: exact;
+    --foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --primary: oklch(0.205 0 0);
+  }
+}

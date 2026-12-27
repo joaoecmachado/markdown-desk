@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { describeSystem, makeLinks } from "../src/lib/links"
+import { type Edit, makeLink, toggleMark } from "../src/lib/format"
+import { headings } from "../src/lib/headings"
 import { makePaths } from "../src/lib/paths"
 import { badFileName, countLines, countWords, norm, slug, splitFrontMatter, toDisk, usesCrlf } from "../src/lib/text"
 
@@ -92,4 +94,49 @@ describe("feedback links", () => {
     const form = readFileSync(".github/ISSUE_TEMPLATE/bug.yml", "utf8")
     for (const id of ["version", "system"]) expect(form).toMatch(new RegExp(`id: ${id}\\r?\\n`))
   })
+})
+
+/** Shows the result with the selection as [ ] or the cursor as |. */
+const after = (marked: string, fn: (doc: string, from: number, to: number) => Edit) => {
+  const from = marked.indexOf("«") < 0 ? marked.indexOf("|") : marked.indexOf("«")
+  const to = marked.indexOf("»") < 0 ? from : marked.indexOf("»") - 1
+  let doc = marked.replace(/[«»|]/g, "")
+  const e = fn(doc, from, to)
+  for (const c of [...e.changes].reverse()) doc = doc.slice(0, c.from) + c.insert + doc.slice(c.to)
+  return e.anchor === e.head ? doc.slice(0, e.head) + "|" + doc.slice(e.head) : doc.slice(0, e.anchor) + "«" + doc.slice(e.anchor, e.head) + "»" + doc.slice(e.head)
+}
+const bold = (s: string) => after(s, (d, a, b) => toggleMark(d, a, b, 2))
+const italic = (s: string) => after(s, (d, a, b) => toggleMark(d, a, b, 1))
+
+describe("bold and italic", () => {
+  it("goes on and off again", () => {
+    for (const [plain, marked] of [["a «b c» d", "a **«b c»** d"], ["one wo|rd", "one **wo|rd**"], ["a | b", "a **|** b"]]) {
+      expect(bold(plain)).toBe(marked)
+      expect(bold(marked)).toBe(plain)
+    }
+    expect(italic("«x»")).toBe("*«x»*")
+    expect(bold("«**x**»")).toBe("«x»")
+  })
+  it("combines", () => {
+    expect(italic("**«x»**")).toBe("***«x»***")
+    expect(bold("***«x»***")).toBe("*«x»*")
+    expect(italic("***«x»***")).toBe("**«x»**")
+  })
+  it("marks each line's text, not its list or heading marks", () => {
+    expect(bold("«- a\n\n2. b \n# c»")).toBe("- **«a**\n\n2. **b** \n# **c»**")
+    expect(bold("- **«a**\n- **b»**")).toBe("- «a\n- b»")
+    expect(bold("- **«a**\n- b»")).toBe("- **«a**\n- **b»**")
+  })
+  it("makes links", () => {
+    expect(after("see «this»", makeLink)).toBe("see [this](|)")
+    expect(after("«https://a.b/c»", makeLink)).toBe("[|](https://a.b/c)")
+    expect(after("a | b", makeLink)).toBe("a [|]() b")
+  })
+})
+
+it("lists headings with their place in the source", () => {
+  const text = "---\ntitle: x\n---\n\n# One **two** `three`\n\ntext\n\n```\n# not this\n```\n\n> # nor this\n\nUnder\n---\n\n<h2 align=\"center\">Raw</h2>\n\n### Last ###\n"
+  const found = headings(text)
+  expect(found.map((h) => [h.level, h.text])).toEqual([[1, "One two three"], [2, "Under"], [2, "Raw"], [3, "Last"]])
+  expect(found.map((h) => text.slice(h.pos, h.pos + 5))).toEqual(["# One", "Under", "<h2 a", "### L"])
 })
