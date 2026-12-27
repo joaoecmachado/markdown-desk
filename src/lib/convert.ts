@@ -86,6 +86,10 @@ async function fromWord(data: Uint8Array, stem: string): Promise<Converted> {
   for (const b of doc.querySelectorAll("h1 strong, h2 strong, h3 strong, h4 strong, h5 strong, h6 strong, tr:first-child > td strong")) b.replaceWith(...b.childNodes)
 
   const down = new Turndown({ headingStyle: "atx", bulletListMarker: "-", codeBlockStyle: "fenced", emDelimiter: "*", hr: "---" })
+  // Text that looks like HTML stays text.
+  const escape = down.escape.bind(down)
+  down.escape = (s) => escape(s).replace(/<(?=[a-z/!?])/gi, "\\<")
+  for (const img of doc.querySelectorAll("img[alt]")) img.setAttribute("alt", img.getAttribute("alt")!.replace(/[[\]<>]/g, " "))
   down.use(gfm)
   down.addRule("item", {
     filter: "li",
@@ -193,7 +197,7 @@ export function fromLines(all: Line[], pages: number): string {
   const width = Math.max(0, ...plain.map((l) => l.right))
 
   const out: { kind: string; text: string }[] = []
-  const clean = (s: string) => s.replace(/<(?=[a-z/!?])/gi, "\\<").replace(/([*_`])/g, "\\$1")
+  const clean = (s: string) => s.replace(/<(?=[a-z/!?])/gi, "\\<").replace(/([*_`]|!(?=\[))/g, "\\$1")
   let last: Line | null = null
   let steps: number[] = [] // where the bullets of the open lists start, outermost first
   for (let i = 0; i < lines.length; i++) {

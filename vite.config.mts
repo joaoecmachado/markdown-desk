@@ -12,7 +12,8 @@ const CSP = (web: boolean) => [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https: http:",
+  // Not 'self' on the desktop: there it means every file: address, also one on another computer.
+  `img-src ${web ? "'self' " : ""}data: https: http:`,
   "font-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",

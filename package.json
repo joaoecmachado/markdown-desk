@@ -1,7 +1,7 @@
 {
   "name": "markdown-desk",
   "productName": "Markdown Desk",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "A three-column Markdown editor for the files on your computer",
   "homepage": "https://github.com/joaoecmachado/markdown-desk",
   "repository": {
@@ -57,6 +57,12 @@
         ]
       }
     ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "resetAdHocDarwinSignature": true
+    },
     "directories": {
       "output": "dist",
       "buildResources": "build"

@@ -391,6 +391,17 @@ try {
     await until("picture still shown", async () => (await page.locator("article img").getAttribute("src"))?.startsWith("data:image/png"))
     assert.deepEqual(await page.evaluate(async (p) => (await test.read(p)).length > 0, "import/Bird report.docx"), true)
   })
+  await step("text in a Word file that looks like Markdown or HTML stays text", async () => {
+    await write("import/Literal markup.docx", [...readFileSync("tests/files/Literal markup.docx")])
+    await pick("import/Literal markup.docx", "Control+Shift+o")
+    await title("● Literal markup.md - Markdown Desk")
+    await page.locator("article h1").waitFor()
+    assert.equal(await page.locator("article :is(table, img)").count(), 0)
+    assert.ok((await page.locator("article").innerText()).includes('<table background='))
+    await page.getByRole("button", { name: "This file" }).click()
+    await page.getByRole("menuitem", { name: "Discard changes" }).click()
+    await page.getByRole("menu").waitFor({ state: "detached" })
+  })
   await step("PDF and text files are converted, and a broken one says why", async () => {
     const discard = async () => { await page.getByRole("button", { name: "This file" }).click(); await page.getByRole("menuitem", { name: "Discard changes" }).click(); await page.getByRole("menu").waitFor({ state: "detached" }) }
     await write("import/Birds.pdf", [...readFileSync("tests/files/Bird report.pdf")])

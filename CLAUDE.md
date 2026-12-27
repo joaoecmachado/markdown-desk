@@ -73,6 +73,9 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 - **Unsaved work:** per-file drafts survive switching files; a dot marks dirty files; closing with dirty files shows Save all / Don't save / Cancel (native dialog in `main.js`). `src/lib/drafts.ts` also copies unsaved edits to IndexedDB within half a second. Each window owns its copies through a Web Lock, and a starting window only takes over those of windows that are gone. Saving, discarding and Don't save delete them.
 - **External changes:** on window focus the folder list refreshes; an open file changed on disk reloads if clean, or offers "Reload from disk" if dirty.
 - **Paths:** Windows is the primary platform. Path helpers handle `C:\`, UNC roots and `/`; compare paths case-insensitively on win32.
+- **A document must never make the app open a path on another computer**: Windows would sign in to it. Every path that comes from a document goes through `paths.mayLead()`, the desktop CSP has no `'self'` for images (there it means every `file:` address), and `main.js` cancels `file:` requests outside `renderer/`. Keep all three. `tests/files/Network paths.md` covers them.
+- The bridge writes Markdown files and pictures only.
+- Workflows: actions are pinned to commits, and a job that installs npm packages gets no right to change the repository (`installers.yml` builds, then uploads in a job of its own). To build every installer without releasing, run the Release workflow by hand.
 - **Builds are unsigned** on purpose (no certificates). Do not add signing config. The Microsoft Store package (`dist/*.appx`) is unsigned too: Microsoft signs it after review. It can't be installed directly, so it is a CI artifact (`markdown-desk-store`) and not part of GitHub releases. Its identity in `package.json` (`build.appx`) comes from Partner Center and must not change; every Store update needs a higher version.
 
 ## Behaviour to preserve (acceptance list)

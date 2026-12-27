@@ -1,0 +1,23 @@
+# Network paths
+
+![x](//attacker.invalid/s/image.png)
+
+![x](//attacker.invalid@80/dav/image.png)
+
+![x](//%3F/UNC/attacker.invalid/s/image.png)
+
+[link](//attacker.invalid/s/note.md)
+
+<table background="//attacker.invalid/s/table.png"><tr><td background="//attacker.invalid/s/cell.png">x</td></tr></table>
+
+<svg width="50" height="50"><image href="//attacker.invalid/s/image.png" width="50" height="50"/></svg>
+
+<svg width="50" height="50"><filter id="f"><feImage href="//attacker.invalid/s/fe.png"/></filter><rect width="50" height="50" filter="url(#f)"/></svg>
+
+<svg width="50" height="50"><rect width="50" height="50" fill="url(//attacker.invalid/s/fill.svg#p)"/></svg>
+
+<svg width="50" height="50"><rect width="50" height="50" filter="url(//attacker.invalid/s/filter.svg#p)"/></svg>
+
+<svg width="50" height="50"><rect width="50" height="50" mask="url(//attacker.invalid/s/mask.svg#p)"/></svg>
+
+<svg width="50" height="50"><rect width="50" height="50" clip-path="url(//attacker.invalid/s/clip-path.svg#p)"/></svg>

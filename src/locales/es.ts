@@ -147,6 +147,8 @@ export const es = {
   "another program is using it": "lo está usando otro programa",
   "image not found: {name}": "imagen no encontrada: {name}",
   "image not shown, larger than 8 MB: {name}": "imagen no mostrada, ocupa más de 8 MB: {name}",
+  "image not shown, it is on another network share: {name}": "imagen no mostrada, está en otro recurso de red compartido: {name}",
+  "it is on another network share, and a document can't lead there": "está en otro recurso de red compartido, y un documento no puede llevar allí",
   "it has a password": "tiene contraseña",
   "it has no text, only pictures, as in a scan": "no tiene texto, solo imágenes, como un documento escaneado",
   "it is larger than 50 MB": "ocupa más de 50 MB",

@@ -2,14 +2,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  pull_request: # a change to this file builds every installer, without releasing
-    paths: [.github/workflows/release.yml]
+  pull_request: # a change to these files builds every installer, without releasing
+    paths: [.github/workflows/release.yml, .github/workflows/installers.yml]
+  workflow_dispatch: # builds every installer, without releasing
 permissions:
   contents: read
-env:
-  GH_TOKEN: ${{ github.token }}
-  GH_REPO: ${{ github.repository }}
-  TAG: ${{ github.ref_name }}
 jobs:
   # A release published on github.com creates the tag, so it already exists here. A pushed tag gets a draft.
   release:
@@ -18,37 +15,24 @@ jobs:
     permissions:
       contents: write
     steps:
-      - run: |
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
           gh release view "$TAG" >/dev/null 2>&1 ||
             gh release create "$TAG" --draft --generate-notes --title "Markdown Desk ${TAG#v}"
   # Each system attaches its own installers, so a slow or failed one does not hold up the others.
-  build:
+  installers:
     needs: release
     if: ${{ !cancelled() && needs.release.result != 'failure' }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
     permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run dist
-      - name: Collect the installers
-        shell: bash
-        run: |
-          shopt -s nullglob
-          mkdir installers
-          cp dist/*.exe dist/*.dmg dist/*.zip dist/*.AppImage dist/*.deb installers/
-          ls -l installers
-      - if: github.ref_type == 'tag'
-        shell: bash
-        run: gh release upload "$TAG" installers/* --clobber
+      contents: write # only the upload job in there uses it
+      actions: read
+    uses: ./.github/workflows/installers.yml
+    with:
+      os: ${{ matrix.os }}

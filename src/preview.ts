@@ -1,6 +1,7 @@
 // Markdown to a shadow root, so file content and app styles can't affect each other. Ported from v1.
 import DOMPurify from "dompurify"
 import { marked } from "marked"
+import { toast } from "sonner"
 import css from "./preview.css?inline"
 import { highlight, type Token } from "@/lib/highlight"
 import { t } from "@/lib/i18n"
@@ -81,6 +82,10 @@ async function localImage(img: HTMLImageElement, dir: string) {
   const path = paths.resolve(dir, rel)
   const mime = MIME[(rel.split(".").pop() || "").toLowerCase()]
   if (!path || !mime) return
+  if (!paths.mayLead(dir, path)) {
+    img.alt = `[${t("image not shown, it is on another network share: {name}", { name: rel })}]`
+    return
+  }
   const waiting = docOf(useDesk.getState())?.images?.[rel] // of a converted file that isn't saved yet
   if (waiting) return void (img.src = `data:${mime};base64,${waiting}`)
   const old = images.get(path)
@@ -160,7 +165,9 @@ article.addEventListener("click", (e) => {
   }
   const rel = decode(file.split("?")[0])
   const path = MD.test(rel) ? paths.resolve(dir, rel) : null
-  if (path) goToFile(path, anchor)
+  if (!path) return
+  if (paths.mayLead(dir, path)) goToFile(path, anchor)
+  else toast.error(t("Can't open {name}: {why}.", { name: paths.base(path), why: t("it is on another network share, and a document can't lead there") }))
 })
 // Middle-click would otherwise ask for a new window.
 article.addEventListener("auxclick", (e) => {

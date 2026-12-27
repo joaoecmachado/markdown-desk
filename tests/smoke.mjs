@@ -22,7 +22,8 @@ writeFileSync(file("dot.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYA
 let app, page
 const errors = []
 // DOMPurify parses the hostile sample in an inert document that inherits our CSP, which reports the blocked onerror.
-const expected = /^Executing inline event handler violates/
+// The sample with network paths is meant to be stopped by the CSP too.
+const expected = /^Executing inline event handler violates|^Loading the image 'file:\/\/attacker\.invalid/
 async function launch(...args) {
   app = await _electron.launch({ args: [...(process.platform === "linux" ? ["--no-sandbox"] : []), `--user-data-dir=${profile}`, ".", ...args], colorScheme: null, timeout: 30_000 })
   page = await app.firstWindow()
@@ -284,6 +285,30 @@ try {
       await page.getByRole("menuitemradio", { name }).click()
       await until(name, () => page.evaluate((d) => matchMedia("(prefers-color-scheme: dark)").matches === d, dark))
     }
+  })
+  await step("a document can't make the app open files on another computer", async () => {
+    cpSync("tests/files/Network paths.md", file("Network paths.md"))
+    await app.evaluate(({ session }) => {
+      global.outside = []
+      const note = (s) => { if (/attacker/i.test(s)) global.outside.push(String(s)) }
+      const fsp = process.getBuiltinModule("node:fs/promises")
+      for (const name of ["stat", "readFile", "readdir", "realpath"]) { const real = fsp[name]; fsp[name] = (p, ...rest) => (note(p), real(p, ...rest)) }
+      session.defaultSession.webRequest.onErrorOccurred((r) => note(r.url)) // a request that got as far as the main process
+    })
+    await focusWindow()
+    await row("Network paths.md").click()
+    await title("Network paths.md - Markdown Desk")
+    await page.locator("article table").waitFor()
+    if (process.platform === "win32") {
+      await page.locator("article a").click()
+      await page.getByText("it is on another network share").waitFor()
+      await until("images refused", async () => (await page.locator("article img").evaluateAll((all) => all.every((i) => /another network share/.test(i.alt)))))
+    }
+    await page.waitForTimeout(500)
+    const seen = await app.evaluate(() => global.outside)
+    assert.deepEqual(process.platform === "win32" ? seen : seen.filter((s) => s.startsWith("file:")), [])
+    // Without the page's own rule, the main process still refuses.
+    assert.equal(await page.evaluate(() => window.mdDesk.fs.writeFile("/x/run.bat", "x").then(() => "", (e) => e.message)), "EINVAL: not a Markdown file")
   })
   await step("a Word file is converted and saved beside the original, with its picture", async () => {
     cpSync("tests/files/Bird report.docx", file("Bird report.docx"))

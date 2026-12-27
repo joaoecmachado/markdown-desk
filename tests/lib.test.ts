@@ -180,6 +180,9 @@ describe("PDF lines to Markdown", () => {
     expect(fromLines([line("• a", 700), line("– b", 688, { x: 70 }), line("• c", 676), row("H", "I", 640), row("1", "2|3", 628), line("more", 616, { x: 200 }), row("4", "5", 604)], 1))
       .toBe("- a\n    - b\n- c\n\n| H | I |\n| --- | --- |\n| 1 | 2\\|3 more |\n| 4 | 5 |\n")
   })
+  it("keeps text that looks like an image as text", () => {
+    expect(fromLines([line("![x](//server/share/a.png)", 700)], 1)).toBe("\\![x](//server/share/a.png)\n")
+  })
   it("drops page headers and numbers", () => {
     const page = (n: number) => [line("The Book", 800, { page: n }), line(`Text of ${"abc"[n - 1]}.`, 600, { page: n }), line(`${n}`, 20, { page: n })]
     expect(fromLines([1, 2, 3].flatMap(page), 3)).toBe("Text of a.\n\nText of b.\n\nText of c.\n")
@@ -216,5 +219,28 @@ describe("languages", () => {
     expect(t("Saved {name}", { name: "a.md" })).toBe("a.md guardado")
     expect([1, 2].map((n) => plural(n, "Saved 1 file", "Saved {n} files"))).toEqual(["1 ficheiro guardado", "2 ficheiros guardados"])
     setWords("en")
+  })
+})
+
+describe("paths a document may lead to", () => {
+  const may = makePaths("win32").mayLead
+  it("keeps to this computer, or to the share the document is on", () => {
+    expect(may("C:\\docs", "C:\\docs\\a.png")).toBe(true)
+    expect(may("C:\\docs", "D:\\a.png")).toBe(true)
+    expect(may("\\\\srv\\Notes\\sub", "\\\\SRV\\notes\\a.png")).toBe(true)
+    expect(may("\\\\srv\\Notes", "\\\\srv\\other\\a.png")).toBe(false)
+    expect(may("\\\\srv\\Notes", "C:\\a.png")).toBe(true)
+  })
+  it("refuses other computers, however they are written", () => {
+    const p = makePaths("win32")
+    for (const rel of ["//evil/s/a.png", "\\\\evil\\s\\a.png", "/\\evil/s/a.png", "//evil@80/dav/a.png", "//evil@SSL/dav/a.png", "//?/UNC/evil/s/a.png", "//./UNC/evil/s/a.png", "//?/C:/a.png"])
+      for (const dir of ["C:\\docs", "\\\\srv\\Notes", "\\\\?\\UNC\\srv\\Notes", "\\\\?\\C:\\docs"]) {
+        const path = p.resolve(dir, rel)!
+        expect(may(dir, path), `${rel} from ${dir}`).toBe(false)
+      }
+  })
+  it("changes nothing on other systems", () => {
+    expect(makePaths("linux").mayLead("/docs", "/other/a.png")).toBe(true)
+    expect(makePaths("web").mayLead("/Notes", "/Notes/a.png")).toBe(true)
   })
 })

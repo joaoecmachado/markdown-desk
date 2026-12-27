@@ -149,6 +149,8 @@ export const fr: Record<Text, string> = {
   "another program is using it": "un autre programme l'utilise",
   "image not found: {name}": "image introuvable : {name}",
   "image not shown, larger than 8 MB: {name}": "image non affichée, plus de 8 Mo : {name}",
+  "image not shown, it is on another network share: {name}": "image non affichée, elle est sur un autre partage réseau : {name}",
+  "it is on another network share, and a document can't lead there": "il est sur un autre partage réseau, et un document ne peut pas y mener",
   "it has a password": "il est protégé par un mot de passe",
   "it has no text, only pictures, as in a scan": "il ne contient pas de texte, seulement des images, comme un document numérisé",
   "it is larger than 50 MB": "il dépasse 50 Mo",

@@ -52,9 +52,19 @@ export function makePaths(platform: string, ignoreCase = platform === "win32") {
     return out
   }
 
+  /**
+   * Windows signs in to another computer as soon as a path on it is opened. So a document may lead to the network share
+   * it is on itself and to no other, and never to a device path, which can also mean a share.
+   */
+  const mayLead = (dir: string, path: string) => {
+    if (!win || !path.startsWith("\\\\")) return true
+    const share = (p: string) => /^\\\\[^\\?.][^\\]*\\[^\\]+/.exec(p)?.[0].toLowerCase()
+    return share(path) != null && share(path) === share(dir)
+  }
+
   /** Same file, same key: Windows ignores case. */
   const key = (p: string) => (ignoreCase ? trim(p).toLowerCase() : trim(p))
   const same = (a: string | null, b: string | null) => a != null && b != null && key(a) === key(b)
 
-  return { sep, join, parent, base, ancestors, resolve, key, same }
+  return { sep, join, parent, base, ancestors, resolve, mayLead, key, same }
 }

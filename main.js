@@ -4,12 +4,14 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 
 const { LANGUAGES, pick, translate } = require('./main-text');
 
 const REPO = 'https://github.com/joaoecmachado/markdown-desk';
 const DEV_URL = app.isPackaged ? null : process.env.ELECTRON_RENDERER_URL || null;
-const INDEX = path.join(__dirname, 'renderer', 'index.html');
+const RENDERER = path.join(__dirname, 'renderer');
+const INDEX = path.join(RENDERER, 'index.html');
 const MARKDOWN = ['md', 'markdown', 'mdx'];
 const IMPORT = ['docx', 'pdf', 'txt'];
 const IMAGES = ['png', 'jpg', 'gif', 'webp'];
@@ -205,6 +207,16 @@ function handle(channel, fn) {
 const text = (v, what) => { if (typeof v !== 'string' || !v || v.includes('\0')) throw new Error(`EINVAL: ${what} is not valid`); return v; };
 const absolute = (p) => { if (!path.isAbsolute(text(p, 'path'))) throw new Error('EINVAL: the path is not a full path'); return p; };
 
+// The page only ever saves Markdown, so it can't write a program or a script.
+const markdown = (p) => { if (!MARKDOWN.includes(path.extname(absolute(p)).slice(1).toLowerCase())) throw new Error('EINVAL: not a Markdown file'); return p; };
+/** Whether a file: address is one of the app's own files. A document must not make Windows open one on another computer. */
+function ownFile(url) {
+  try {
+    const p = path.relative(RENDERER, fileURLToPath(url));
+    return p !== '' && !p.startsWith('..') && !path.isAbsolute(p);
+  } catch { return false; }
+}
+
 function registerBridge() {
   handle('fs:readdir', async (p) => (await fsp.readdir(absolute(p), { withFileTypes: true })).map((e) => ({
     name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile(), isSymbolicLink: e.isSymbolicLink(),
@@ -222,9 +234,9 @@ function registerBridge() {
   });
   handle('fs:writeFile', async (p, data) => {
     if (typeof data !== 'string') throw new Error('EINVAL: content is not text');
-    await fsp.writeFile(absolute(p), data, 'utf8');
+    await fsp.writeFile(markdown(p), data, 'utf8');
   });
-  handle('fs:createFile', async (p, data) => fsp.writeFile(absolute(p), String(data), { encoding: 'utf8', flag: 'wx' }));
+  handle('fs:createFile', async (p, data) => fsp.writeFile(markdown(p), String(data), { encoding: 'utf8', flag: 'wx' }));
   handle('fs:createImage', async (p, base64) => {
     if (!IMAGES.includes(path.extname(absolute(p)).slice(1))) throw new Error('EINVAL: not a picture');
     await fsp.writeFile(p, Buffer.from(String(base64), 'base64'), { flag: 'wx' });
@@ -304,6 +316,7 @@ else {
     // Otherwise Chromium downloads spelling dictionaries at start; the app stays offline.
     session.defaultSession.setSpellCheckerEnabled(false);
     if (process.platform !== 'darwin') session.defaultSession.setSpellCheckerLanguages([]);
+    session.defaultSession.webRequest.onBeforeRequest((r, done) => done({ cancel: /^file:/i.test(r.url) && !ownFile(r.url) }));
     registerBridge(); buildMenu(); createWindow();
     app.on('activate', () => { if (!win) createWindow(); });
   });
