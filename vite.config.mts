@@ -44,7 +44,7 @@ const webApp: Plugin = {
           ([name, content]) => ({ tag: "meta", attrs: { property: `og:${name}`, content }, injectTo: "head" as const })),
         { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" }, injectTo: "head" },
         { tag: "link", attrs: { rel: "manifest", href: "./manifest.webmanifest" }, injectTo: "head" },
-        { tag: "link", attrs: { rel: "icon", href: "./app-icon-192.png" }, injectTo: "head" },
+        { tag: "link", attrs: { rel: "icon", href: "./favicon.svg", type: "image/svg+xml" }, injectTo: "head" },
       ],
     }),
   },

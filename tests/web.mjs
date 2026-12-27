@@ -9,7 +9,7 @@ import { tmpdir } from "node:os"
 import { extname, join } from "node:path"
 import { chromium } from "playwright-core"
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" }
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" }
 let newer = false // serves the same build as if it were the next version
 let mixed = 0 // from 1: serves the next version's worker with a page from another version, and counts the page's loads
 const server = createServer((req, res) => {

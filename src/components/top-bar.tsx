@@ -1,4 +1,5 @@
 import { Bug, CircleHelp, FilePenLine, House, Lightbulb, Monitor, Moon, Search, Sparkles, Sun, WrapText } from "lucide-react"
+import { Logo } from "@/components/logo"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,6 +35,7 @@ export function TopBar() {
   return (
     <header className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
+        <Logo oneInk className="ml-1 w-5 shrink-0" />
         {(dir || cur) && (
           <Tip label={dir ? "Close folder" : "Home screen"}>
             <Button variant="ghost" size="icon-sm" aria-label={dir ? "Close folder" : "Home screen"} onClick={closeFolder}>

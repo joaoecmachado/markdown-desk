@@ -49,7 +49,7 @@ renderer/           build output, not committed
 - A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
 - The installed app draws its own title bar (Window Controls Overlay, `src/web/title-bar.css`) once the person turns it on with the arrow in the title bar.
 - `.github/workflows/pages.yml` publishes to GitHub Pages, only from `main` and only by hand. Pages of the owner's other repositories share the same origin and could read this app's storage, so don't host untrusted code there.
-- Browsers notice a new icon by its file name, so rename `web/app-icon-*.png` when the logo changes.
+- Browsers notice a new icon by its file name, so rename `web/mark-*.png` when the logo changes.
 - `tests/web.mjs` replaces the native folder picker, so check real folders by hand.
 
 ## Design
@@ -57,7 +57,7 @@ renderer/           build output, not committed
 The colours, sizes and type are in `src/index.css` and `src/preview.css`. The brand rules that affect the code:
 
 - The interface has no hue: greys, with `destructive` for errors only. The logo's yellow (#fdc700) never colours a button, link, focus or selection.
-- The app icon is the white mark on a dark tile, in both themes. Windows' icons without a tile use the one-ink mark. `docs/logo.svg` is for light grounds, `docs/logo-on-dark.svg` for dark ones. Don't redraw, recolour or tilt them.
+- The app icon is the white mark on a dark tile, in both themes. Windows' icons without a tile use the one-ink mark. The web app's icon is the black mark without a tile, by the owner's choice; its browser tab icon (`web/favicon.svg`) turns white in the dark theme. `docs/logo.svg` is for light grounds, `docs/logo-on-dark.svg` for dark ones. In the window, `src/components/logo.tsx` draws the mark: one ink in the top bar, two inks on the welcome screen. Don't redraw, recolour or tilt them.
 - Text is 14 px, or 12 px for small text; weights 400, 500 and 600. Buttons are 36, 32 or 24 px high, icons 16 px, or 12 px in the smallest buttons.
 - Lucide icons. An icon-only button has a tooltip with the same words as its label. Sentence case, no exclamation marks, British spelling.
 - `docs/screenshot.png` and the window inside `web/social-preview.png` show the real app: retake them when the window changes.

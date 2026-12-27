@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react"
-import { FolderOpen } from "lucide-react"
 import { Columns } from "@/components/columns"
+import { Logo } from "@/components/logo"
 import { NewFileDialog } from "@/components/new-file-dialog"
 import { QuickOpen } from "@/components/quick-open"
 import { StatusBar } from "@/components/status-bar"
@@ -47,8 +47,8 @@ function Welcome() {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FolderOpen />
+        <EmptyMedia>
+          <Logo className="w-14" />
         </EmptyMedia>
         <EmptyTitle>Open a folder to start</EmptyTitle>
         <EmptyDescription>

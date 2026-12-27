@@ -17,7 +17,8 @@ async function draw(file, width, height = width, art = Math.min(width, height), 
 }
 
 await draw("build/icon.png", 1024)
-for (const s of [16, 24, 32, 48, 192, 512]) await draw(`web/app-icon-${s}.png`, s)
+// The installed web app has one icon for light and dark taskbars. It has no tile, by the owner's choice.
+for (const s of [16, 24, 32, 48, 192, 512]) await draw(`web/mark-${s}.png`, s, s, s, s < 32 ? `mark-${s}` : "mark")
 await draw("web/app-icon-maskable-512.png", 512, 512, 512, "icon-maskable") // phones may crop this one to a circle
 
 const appx = "build/appx/"
