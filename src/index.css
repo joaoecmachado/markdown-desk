@@ -3,7 +3,8 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-/* shadcn/ui neutral, stock values. Light and dark follow prefers-color-scheme, which main.js sets from the theme menu. */
+/* shadcn/ui neutral, stock values, except that primary is the logo's yellow. Yellow is a fill with dark text on it, never a text
+   colour: on white it is too faint to read. Light and dark follow prefers-color-scheme, which main.js sets from the theme menu. */
 :root {
   color-scheme: light dark;
   --radius: 0.625rem;
@@ -15,8 +16,10 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --highlight: #fdc700;
+  --highlight-foreground: #0a0a0a;
+  --primary: var(--highlight);
+  --primary-foreground: var(--highlight-foreground);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -36,8 +39,6 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
@@ -64,6 +65,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
