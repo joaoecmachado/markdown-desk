@@ -48,6 +48,12 @@ These downloads are not signed, so Windows SmartScreen warns about an unknown pu
 
 If you would rather not run an unsigned download, use the Microsoft Store version or run the app from source (below).
 
+## Support the project
+
+Markdown Desk is free and open source, with no ads and no tracking. If it is useful to you, you can buy me a coffee. It helps me to keep working on fixes and new features. Thank you.
+
+<a href="https://buymeacoffee.com/joaoecmachado"><img src="docs/coffee.svg" alt="Buy me a coffee" width="420"></a>
+
 ## Shortcuts
 
 On macOS, use Cmd in place of Ctrl.
