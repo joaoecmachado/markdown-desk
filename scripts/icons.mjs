@@ -1,4 +1,5 @@
-// Draws every icon from build/icon.svg; 16 and 24 px have their own drawings, fitted to the pixels. Run `npm run icons` after changing them.
+// Draws every icon from the drawings in build/. The tile has its own drawings for 16 and 24 px, fitted to the pixels;
+// Windows' icons without a tile use the one-ink mark, white on dark and black on light. Run `npm run icons` after changing them.
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { chromium } from "playwright-core"
 
@@ -7,21 +8,22 @@ const browser = await chromium.launch({ executablePath, channel: executablePath 
 const page = await browser.newPage()
 const src = (f) => "data:image/svg+xml;base64," + readFileSync(`build/${f}.svg`).toString("base64")
 
-/** art: size of the logo inside the picture. */
-async function draw(file, width, height = width, art = Math.min(width, height), background = "transparent") {
+/** art: size of the drawing inside the picture. */
+async function draw(file, width, height = width, art = Math.min(width, height), name = art === 16 || art === 24 ? `icon-${art}` : "icon") {
   await page.setViewportSize({ width, height })
-  await page.setContent(`<body style="margin:0;height:100vh;display:grid;place-items:center;background:${background}"><img width="${art}" height="${art}" src="${src(art === 16 || art === 24 ? `icon-${art}` : "icon")}">`)
+  await page.setContent(`<body style="margin:0;height:100vh;display:grid;place-items:center"><img width="${art}" height="${art}" src="${src(name)}">`)
   await page.locator("img").evaluate((i) => i.decode())
   writeFileSync(file, await page.screenshot({ omitBackground: true }))
 }
 
 await draw("build/icon.png", 1024)
-for (const s of [16, 24, 32, 48, 192, 512]) await draw(`web/logo2-${s}.png`, s)
-await draw("web/logo2-maskable-512.png", 512, 512, 320, "#fff") // phones may crop this one to a circle
+for (const s of [16, 24, 32, 48, 192, 512]) await draw(`web/app-icon-${s}.png`, s)
+await draw("web/app-icon-maskable-512.png", 512, 512, 512, "icon-maskable") // phones may crop this one to a circle
 
 const appx = "build/appx/"
 for (const s of [16, 24, 32, 48, 256])
-  for (const form of ["", "_altform-unplated", "_altform-lightunplated"]) await draw(`${appx}Square44x44Logo.targetsize-${s}${form}.png`, s)
+  for (const [form, name] of [["", undefined], ["_altform-unplated", "mark-white"], ["_altform-lightunplated", "mark-black"]])
+    await draw(`${appx}Square44x44Logo.targetsize-${s}${form}.png`, s, s, s, name)
 for (const [scale, suffix] of [[1, ""], [2, ".scale-200"]]) {
   await draw(`${appx}Square44x44Logo${suffix}.png`, 44 * scale)
   await draw(`${appx}StoreLogo${suffix}.png`, 50 * scale)

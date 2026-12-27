@@ -27,6 +27,9 @@ const csp = (web: boolean): Plugin => ({
   ],
 })
 
+const HOME = "https://joaoecmachado.github.io/markdown-desk/"
+const DESCRIPTION = "A three-column Markdown editor for the files on your computer."
+
 // The web version: `vite build --mode web`. Same page, with the browser bridge, a manifest and an offline copy.
 const webApp: Plugin = {
   name: "web-app",
@@ -36,9 +39,12 @@ const webApp: Plugin = {
       html: html.replace("/src/main.tsx", "/src/web/main.ts"),
       tags: [
         { tag: "meta", attrs: { name: "viewport", content: "width=device-width, initial-scale=1" }, injectTo: "head" },
-        { tag: "meta", attrs: { name: "description", content: "Three-column Markdown editor for the files on your computer." }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "description", content: DESCRIPTION }, injectTo: "head" },
+        ...Object.entries({ title: "Markdown Desk", description: DESCRIPTION, type: "website", url: HOME, image: `${HOME}social-preview.png` }).map(
+          ([name, content]) => ({ tag: "meta", attrs: { property: `og:${name}`, content }, injectTo: "head" as const })),
+        { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" }, injectTo: "head" },
         { tag: "link", attrs: { rel: "manifest", href: "./manifest.webmanifest" }, injectTo: "head" },
-        { tag: "link", attrs: { rel: "icon", href: "./logo2-192.png" }, injectTo: "head" },
+        { tag: "link", attrs: { rel: "icon", href: "./app-icon-192.png" }, injectTo: "head" },
       ],
     }),
   },
@@ -52,7 +58,7 @@ const webApp: Plugin = {
         "licenses/shadcn-ui.md": "src/components/ui/LICENSE.md",
       }
       for (const [fileName, from] of Object.entries(notices)) this.emitFile({ type: "asset", fileName, source: readFileSync(from) })
-      const files = ["", ...Object.keys(bundle).filter((f) => /^assets\//.test(f)), ...readdirSync("web")].sort()
+      const files = ["", ...Object.keys(bundle).filter((f) => /^assets\//.test(f)), ...readdirSync("web").filter((f) => f !== "social-preview.png")].sort() // the picture is for other sites' link previews
       const hash = createHash("sha256")
       for (const f of Object.values(bundle)) hash.update(f.fileName).update(f.type === "chunk" ? f.code : f.source)
       for (const f of readdirSync("web")) hash.update(readFileSync(`web/${f}`))

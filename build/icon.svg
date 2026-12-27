@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect x="40" y="88" width="264" height="848" rx="56" fill="#444444"/>
-  <rect x="360" y="88" width="304" height="848" rx="56" fill="#5a5a5a"/>
-  <rect x="720" y="88" width="264" height="848" rx="56" fill="#7a7a7a"/>
-  <path d="M480 408L448 616M576 408L544 616M420 466H616M408 558H604" stroke="#fff" stroke-width="36" stroke-linecap="round" fill="none"/>
+  <title>Markdown Desk</title>
+  <rect x="80" y="80" width="864" height="864" rx="194" fill="#0a0a0a"></rect>
+  <path d="M393.2 274.4H630.8A145.2 145.2 0 0 1 776 419.6V723.2A26.4 26.4 0 0 1 749.6 749.6H657.2A26.4 26.4 0 0 1 630.8 723.2V442.7A23.1 23.1 0 0 0 584.6 442.7V657.2H439.4V442.7A23.1 23.1 0 0 0 393.2 442.7V723.2A26.4 26.4 0 0 1 366.8 749.6H274.4A26.4 26.4 0 0 1 248 723.2V419.6A145.2 145.2 0 0 1 393.2 274.4Z" fill="#ffffff"></path>
+  <path d="M584.6 657.2L519.27 740.35A9.24 9.24 0 0 1 504.73 740.35L439.4 657.2Z" fill="#fdc700"></path>
 </svg>

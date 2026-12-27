@@ -16,7 +16,7 @@ export function StatusBar() {
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t px-4 text-xs text-muted-foreground tabular-nums">
       <span className="min-w-0 flex-1 truncate" title={place}>{place}</span>
       {updateReady && (
-        <Button size="sm" className="h-5 px-2 text-xs" title="Reloads the window with the new version" onClick={() => desk.web?.update()}>
+        <Button size="xs" title="Reloads the window with the new version" onClick={() => desk.web?.update()}>
           Update ready
         </Button>
       )}

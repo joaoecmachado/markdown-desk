@@ -1,6 +1,11 @@
-# Markdown Desk
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-on-dark.svg">
+    <img src="docs/logo.svg" alt="Markdown Desk" height="48">
+  </picture>
+</h1>
 
-A three-column Markdown editor for the files on your computer: the folder's files, the source, and a live preview. Windows is the main platform; macOS and Linux builds are also made.
+Markdown Desk shows a folder's Markdown files, the source and a live preview side by side. It works offline, keeps your files where they are and uploads nothing. It is free and open source. Windows is the main platform; macOS and Linux builds are also made.
 
 ![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 
