@@ -30,6 +30,7 @@ export function TopBar() {
   const hidden = useDesk((s) => s.layout.hidden)
   const wrap = useDesk((s) => s.wrap)
   const theme = useDesk((s) => s.theme)
+  const home = !dir && !cur // nothing is open, so only what works without a file is shown
   const shown = COLUMNS.filter((c) => !hidden.includes(c))
 
   // The column switch is in the middle of the window, and moves left only when the buttons need the room.
@@ -51,43 +52,49 @@ export function TopBar() {
           {dirty && <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />}
         </div>
       </div>
-      <ToggleGroup
-        type="multiple"
-        variant="outline"
-        size="sm"
-        aria-label="Columns shown"
-        value={shown}
-        onValueChange={(next) => {
-          const changed = COLUMNS.find((c) => next.includes(c) !== shown.includes(c))
-          if (changed) toggleColumn(changed)
-        }}
-      >
-        {COLUMNS.map((c, i) => (
-          <ToggleGroupItem key={c} value={c} title={`${NAMES[c]} column (${mod}${i + 1})`}>
-            {NAMES[c]}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      {home ? <span /> : (
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          size="sm"
+          aria-label="Columns shown"
+          value={shown}
+          onValueChange={(next) => {
+            const changed = COLUMNS.find((c) => next.includes(c) !== shown.includes(c))
+            if (changed) toggleColumn(changed)
+          }}
+        >
+          {COLUMNS.map((c, i) => (
+            <ToggleGroupItem key={c} value={c} title={`${NAMES[c]} column (${mod}${i + 1})`}>
+              {NAMES[c]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
       <div data-slot="actions" className="flex items-center justify-end gap-1">
-        <Tip label="New blank file">
-          <Button variant="ghost" size="icon-sm" aria-label="New blank file" onClick={newBlank}>
-            <FilePenLine />
-          </Button>
-        </Tip>
-        <Tip label="Quick open" keys={mod + "P"}>
-          <Button variant="ghost" size="icon-sm" aria-label="Quick open" disabled={!dir} onClick={() => setDialog("quick-open")}>
-            <Search />
-          </Button>
-        </Tip>
-        <Tip label="Wrap long lines" keys={mac ? "⌥Z" : "Alt+Z"}>
-          {/* The span keeps the tooltip's data-state off the toggle, which uses the same attribute for on and off. */}
-          <span>
-            <Toggle size="sm" aria-label="Wrap long lines" pressed={wrap} onPressedChange={toggleWrap}>
-              <WrapText />
-            </Toggle>
-          </span>
-        </Tip>
-        <DocumentMenu />
+        {!home && (
+          <>
+            <Tip label="New blank file">
+              <Button variant="ghost" size="icon-sm" aria-label="New blank file" onClick={newBlank}>
+                <FilePenLine />
+              </Button>
+            </Tip>
+            <Tip label="Quick open" keys={mod + "P"}>
+              <Button variant="ghost" size="icon-sm" aria-label="Quick open" disabled={!dir} onClick={() => setDialog("quick-open")}>
+                <Search />
+              </Button>
+            </Tip>
+            <Tip label="Wrap long lines" keys={mac ? "⌥Z" : "Alt+Z"}>
+              {/* The span keeps the tooltip's data-state off the toggle, which uses the same attribute for on and off. */}
+              <span>
+                <Toggle size="sm" aria-label="Wrap long lines" pressed={wrap} onPressedChange={toggleWrap}>
+                  <WrapText />
+                </Toggle>
+              </span>
+            </Tip>
+            <DocumentMenu />
+          </>
+        )}
         <DropdownMenu>
           <Tip label="Theme">
             <DropdownMenuTrigger asChild>
@@ -127,9 +134,11 @@ export function TopBar() {
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Version {appVersion}</DropdownMenuLabel>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button size="sm" disabled={!dirty} title={`Save (${mod}S)`} onClick={() => saveFile()}>
-          Save
-        </Button>
+        {!home && (
+          <Button size="sm" disabled={!dirty} title={`Save (${mod}S)`} onClick={() => saveFile()}>
+            Save
+          </Button>
+        )}
       </div>
     </header>
   )

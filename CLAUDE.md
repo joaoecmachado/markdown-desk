@@ -87,7 +87,8 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 8. Ctrl+1/2/3 toggle columns; at least one column always stays open; Ctrl+P quick open; double-click a divider resets it; dividers work from the keyboard.
 9. Help (question mark in the top bar, native Help menu): What's new opens the releases page; Report a bug and Suggest an idea open the forms in `.github/ISSUE_TEMPLATE` with only the app version and system filled in, never file names or text. The field ids in `bug.yml` must match `src/lib/links.ts`.
 10. Find and replace (Ctrl+F, Ctrl+H; F3 and Shift+F3), Go to heading (Ctrl+G), bold, italic and link (Ctrl+B, Ctrl+I, Ctrl+K in the source), Print, Save as PDF (desktop; browsers do it in the print window) and Discard changes, which undo takes back. "This file" in the top bar has the ones without a place of their own.
-11. A pasted image is saved beside the file as `name-image-1.png`, never over another file, and linked at the cursor. A file without a folder is refused with the reason.
+11. The home screen's top bar has only Theme and Help; the column switch, file tools and Save appear once something is open.
+12. A pasted image is saved beside the file as `name-image-1.png`, never over another file, and linked at the cursor. A file without a folder is refused with the reason.
 
 ## History
 

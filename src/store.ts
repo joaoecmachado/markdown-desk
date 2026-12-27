@@ -468,6 +468,8 @@ export function setLayout(patch: Partial<State["layout"]>) {
   set((s) => ({ layout: { ...s.layout, ...patch } }))
   saved.set("layout", get().layout)
 }
+/** False on the home screen, where these have nothing to show. */
+const isOpen = () => !!(get().dir || get().cur)
 export function toggleColumn(c: Column) {
   const { hidden } = get().layout
   if (hidden.includes(c)) setLayout({ hidden: hidden.filter((h) => h !== c) })
@@ -532,7 +534,7 @@ const MENU: Record<string, () => unknown> = {
   "whats-new": () => void window.open(links["whats-new"]),
   "report-bug": () => void window.open(links["report-bug"]),
   "suggest-idea": () => void window.open(links["suggest-idea"]),
-  "quick-open": () => setDialog("quick-open"),
+  "quick-open": () => get().dir && setDialog("quick-open"),
   find: () => find(false),
   replace: () => find(true),
   headings: () => get().cur && setDialog("headings"),
@@ -558,10 +560,10 @@ const MENU: Record<string, () => unknown> = {
     const path = cur && !docOf(get())?.untitled ? cur : dir
     if (path) reveal(path)
   },
-  "toggle-files": () => toggleColumn("files"),
-  "toggle-source": () => toggleColumn("source"),
-  "toggle-preview": () => toggleColumn("preview"),
-  "toggle-wrap": toggleWrap,
+  "toggle-files": () => isOpen() && toggleColumn("files"),
+  "toggle-source": () => isOpen() && toggleColumn("source"),
+  "toggle-preview": () => isOpen() && toggleColumn("preview"),
+  "toggle-wrap": () => isOpen() && toggleWrap(),
 }
 
 /** Connects the store to the window. Returns the clean-up. */
