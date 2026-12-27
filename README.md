@@ -30,6 +30,10 @@ It differs from the desktop app in a few ways: New file is Alt+N, you can't go a
 
 ## Install
 
+**On Windows, get it from the [Microsoft Store](https://apps.microsoft.com/detail/9nxr58hdrtnn).** Microsoft signs that version, so there is no warning about an unknown publisher, and it updates itself. A new version can reach the Store a few days after it appears here.
+
+Or download it from GitHub:
+
 | System | Download version 2.3.0 |
 | --- | --- |
 | Windows, installs the app | [Markdown-Desk-Setup-2.3.0.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.0/Markdown-Desk-Setup-2.3.0.exe) |
@@ -40,9 +44,9 @@ It differs from the desktop app in a few ways: New file is Alt+N, you can't go a
 
 These files are also on the [release page](https://github.com/joaoecmachado/markdown-desk/releases/latest), under **Assets**. The "Source code" files there contain the code, not the app.
 
-The builds are not signed, so Windows SmartScreen warns about an unknown publisher. Choose **More info**, then **Run anyway**. If that button is missing, right-click the file, choose **Properties**, tick **Unblock** and run it again. On a work computer, ask IT first.
+These downloads are not signed, so Windows SmartScreen warns about an unknown publisher. Choose **More info**, then **Run anyway**. If that button is missing, right-click the file, choose **Properties**, tick **Unblock** and run it again. On a work computer, ask IT first.
 
-If you would rather not run an unsigned download, you can run the app from source (below).
+If you would rather not run an unsigned download, use the Microsoft Store version or run the app from source (below).
 
 ## Shortcuts
 

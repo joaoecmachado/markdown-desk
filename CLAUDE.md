@@ -20,7 +20,7 @@ npm run test:web               # drives the built web version in Chrome
 npm run icons                  # redraws every icon from the drawings in build/
 ```
 
-Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. After each release, update the version in the README download table. Publishing a new release with a new `v*` tag on github.com works too: the installers are added to it when the build ends. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
+Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS and Linux and attaches them to a draft release. After each release, update the version in the README download table, and submit the Store package from the `ci.yml` run as an update to the [Store listing](https://apps.microsoft.com/detail/9nxr58hdrtnn) (texts and pictures in four languages). Publishing a new release with a new `v*` tag on github.com works too: the installers are added to it when the build ends. `ci.yml` tests on Windows and Linux and packages on Windows for every PR and push to `main`.
 
 ## Architecture (v2)
 
