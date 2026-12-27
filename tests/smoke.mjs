@@ -343,7 +343,8 @@ try {
     await title("● fresh.md - Markdown Desk")
     await page.waitForTimeout(1000)
     const dead = app.waitForEvent("close")
-    app.process().kill("SIGKILL")
+    // From inside: on Windows app.process() is only the shell that started the app.
+    await app.evaluate(() => process.kill(process.pid, "SIGKILL")).catch(() => {})
     await dead
     await launch()
     await title("● fresh.md - Markdown Desk")
