@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Toggle } from "@/components/ui/toggle"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { t } from "@/lib/i18n"
 
 let withReplace = false
 let rerender: (() => void) | null = null
@@ -31,9 +32,9 @@ function count(view: EditorView) {
     n++
     if (value.from === from && value.to === to) at = n
   }
-  if (!n) return "No match"
+  if (!n) return t("No match")
   const all = n > CAP ? `${CAP}+` : String(n)
-  return at ? `${at} of ${all}` : `${all} found`
+  return at ? t("{at} of {all}", { at, all }) : t("{all} found", { all })
 }
 
 function FindBar({ view }: { view: EditorView }) {
@@ -55,11 +56,11 @@ function FindBar({ view }: { view: EditorView }) {
     if (!hit.done) view.dispatch({ selection: { anchor: hit.value.from, head: hit.value.to }, scrollIntoView: true })
   }
   const status = count(view)
-  const none = !text || status === "No match"
+  const none = !text || status === t("No match")
   return (
     <div
       role="search"
-      aria-label="Find in this file"
+      aria-label={t("Find in this file")}
       className="flex gap-1 border-b bg-background p-2 font-sans text-sm text-foreground"
       onKeyDown={(e) => {
         if (e.key !== "Escape" && e.key !== "F3") return
@@ -71,41 +72,41 @@ function FindBar({ view }: { view: EditorView }) {
         }
       }}
     >
-      <Tip label={withReplace ? "Hide replace" : "Show replace"}>
-        <Button variant="ghost" size="icon-sm" className="w-6" aria-label={withReplace ? "Hide replace" : "Show replace"} aria-expanded={withReplace} onClick={() => showReplace(!withReplace)}>
+      <Tip label={t(withReplace ? "Hide replace" : "Show replace")}>
+        <Button variant="ghost" size="icon-sm" className="w-6" aria-label={t(withReplace ? "Hide replace" : "Show replace")} aria-expanded={withReplace} onClick={() => showReplace(!withReplace)}>
           {withReplace ? <ChevronDown /> : <ChevronRight />}
         </Button>
       </Tip>
       <div className="grid min-w-0 flex-1 gap-2">
         <div className="flex flex-wrap items-center gap-1">
-          <Input ref={find} main-field="true" className="h-8 min-w-24 flex-1 basis-24" placeholder="Find" aria-label="Find" spellCheck={false} autoComplete="off" value={text}
+          <Input ref={find} main-field="true" className="h-8 min-w-24 flex-1 basis-24" placeholder={t("Find")} aria-label={t("Find")} spellCheck={false} autoComplete="off" value={text}
             onChange={(e) => { setText(e.target.value); search({ search: e.target.value }) }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.shiftKey ? findPrevious : findNext)(view) } }} />
           <span role="status" className="px-1 text-right text-xs text-muted-foreground tabular-nums">{status}</span>
           <div className="flex">
-            <Tip label="Match case">
+            <Tip label={t("Match case")}>
               <span>
-                <Toggle size="sm" aria-label="Match case" pressed={query.caseSensitive} onPressedChange={(on) => search({ caseSensitive: on })}><CaseSensitive /></Toggle>
+                <Toggle size="sm" aria-label={t("Match case")} pressed={query.caseSensitive} onPressedChange={(on) => search({ caseSensitive: on })}><CaseSensitive /></Toggle>
               </span>
             </Tip>
-            <Tip label="Previous match" keys="Shift+F3">
-              <Button variant="ghost" size="icon-sm" aria-label="Previous match" disabled={none} onClick={() => findPrevious(view)}><ArrowUp /></Button>
+            <Tip label={t("Previous match")} keys="Shift+F3">
+              <Button variant="ghost" size="icon-sm" aria-label={t("Previous match")} disabled={none} onClick={() => findPrevious(view)}><ArrowUp /></Button>
             </Tip>
-            <Tip label="Next match" keys="F3">
-              <Button variant="ghost" size="icon-sm" aria-label="Next match" disabled={none} onClick={() => findNext(view)}><ArrowDown /></Button>
+            <Tip label={t("Next match")} keys="F3">
+              <Button variant="ghost" size="icon-sm" aria-label={t("Next match")} disabled={none} onClick={() => findNext(view)}><ArrowDown /></Button>
             </Tip>
-            <Tip label="Close" keys="Esc">
-              <Button variant="ghost" size="icon-sm" aria-label="Close find" onClick={() => { closeSearchPanel(view); view.focus() }}><X /></Button>
+            <Tip label={t("Close")} keys="Esc">
+              <Button variant="ghost" size="icon-sm" aria-label={t("Close find")} onClick={() => { closeSearchPanel(view); view.focus() }}><X /></Button>
             </Tip>
           </div>
         </div>
         {withReplace && (
           <div className="flex flex-wrap items-center gap-1">
-            <Input className="h-8 min-w-24 flex-1 basis-24" placeholder="Replace with" aria-label="Replace with" spellCheck={false} autoComplete="off" value={replace}
+            <Input className="h-8 min-w-24 flex-1 basis-24" placeholder={t("Replace with")} aria-label={t("Replace with")} spellCheck={false} autoComplete="off" value={replace}
               onChange={(e) => { setReplace(e.target.value); search({ replace: e.target.value }) }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); replaceNext(view) } }} />
-            <Button variant="outline" size="sm" disabled={none} onClick={() => replaceNext(view)}>Replace</Button>
-            <Button variant="outline" size="sm" disabled={none} onClick={() => replaceAll(view)}>Replace all</Button>
+            <Button variant="outline" size="sm" disabled={none} onClick={() => replaceNext(view)}>{t("Replace")}</Button>
+            <Button variant="outline" size="sm" disabled={none} onClick={() => replaceAll(view)}>{t("Replace all")}</Button>
           </div>
         )}
       </div>

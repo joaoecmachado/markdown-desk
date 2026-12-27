@@ -1,7 +1,7 @@
 // Drives the built app through the acceptance list in CLAUDE.md. Run `npm run build` first.
 // On Linux without a display: xvfb-run -a npm run test:smoke
 import assert from "node:assert/strict"
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { _electron } from "playwright-core"
@@ -280,10 +280,36 @@ try {
     await menu("toggle-wrap")
     await until("no wrap", async () => !(await content().getAttribute("class")).includes("cm-lineWrapping"))
     for (const [name, dark] of [["Dark", true], ["Light", false]]) {
-      await page.getByRole("button", { name: "Theme" }).click()
+      await page.getByRole("button", { name: "Settings" }).click()
       await page.getByRole("menuitemradio", { name }).click()
       await until(name, () => page.evaluate((d) => matchMedia("(prefers-color-scheme: dark)").matches === d, dark))
     }
+  })
+  await step("a Word file is converted and saved beside the original, with its picture", async () => {
+    cpSync("tests/files/Bird report.docx", file("Bird report.docx"))
+    await app.evaluate(({ dialog }) => {
+      dialog.showSaveDialog = async (_win, o) => { global.offered = o.defaultPath; return { canceled: false, filePath: o.defaultPath } }
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [global.next] })
+    })
+    await app.evaluate((_e, p) => { global.next = p }, file("Bird report.docx"))
+    await menu("open-file")
+    await title("● Bird report.md - Markdown Desk")
+    await menu("save")
+    await title("Bird report.md - Markdown Desk")
+    assert.equal(await app.evaluate(() => global.offered), file("Bird report.md"))
+    assert.match(disk("Bird report.md"), /\| Robin \| 3/)
+    assert.ok(existsSync(file("Bird report-image-1.png")))
+  })
+  await step("the language changes the menus and the page", async () => {
+    const label = () => app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById("save").label)
+    await menu("language-fr")
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).waitFor()
+    await until("menu", async () => (await label()) === "Enregistrer")
+    assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById("language-fr").checked), true)
+    await page.reload()
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).waitFor()
+    await menu("language-en")
+    await page.getByRole("button", { name: "Save", exact: true }).waitFor()
   })
   await step("Save as PDF, and a pasted image", async () => {
     await row("a.md").click()

@@ -10,6 +10,8 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 ![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 
 - Start with a blank file and choose where to keep it when you save.
+- Open a Word (.docx), PDF or text file: it is converted on your computer into a new Markdown file, and the original stays as it is.
+- Use it in English, Spanish, French or Portuguese (Portugal). It follows your system, or choose one in Settings.
 - Go back to a recent folder or file from the home screen.
 - Resize or hide any column. Widths, the last folder and the last file come back next time.
 - Unsaved drafts stay when you switch files, and closing asks before anything is lost. After a crash or a power cut they come back at the next start.

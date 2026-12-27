@@ -16,7 +16,7 @@
   #root header > div:not([data-slot="toggle-group"]) { gap: 0.25rem; }
   #root header button { height: 1.5rem; font-size: 0.75rem; }
   #root header button[data-size="icon-sm"],
-  #root header button[aria-label="Wrap long lines"] { width: 1.75rem; min-width: 0; padding: 0; }
+  #root header button[data-slot="toggle"] { width: 1.75rem; min-width: 0; padding: 0; }
   #root header button svg { width: 1rem; height: 1rem; }
   #root header [data-slot="toggle-group"] button { padding: 0 0.5rem; }
   #root header button:disabled { background: transparent; color: var(--muted-foreground); }

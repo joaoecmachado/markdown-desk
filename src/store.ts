@@ -3,6 +3,8 @@ import { toast } from "sonner"
 import { create } from "zustand"
 import { editor } from "@/editor"
 import * as drafts from "@/lib/drafts"
+import { convert, IMPORT, linkTo } from "@/lib/convert"
+import { pickLanguage, plural, setWords, t, type Language, type LanguageMode } from "@/lib/i18n"
 import { links } from "@/lib/links"
 import { makePaths } from "@/lib/paths"
 import { badFileName, byName, explain, MD, norm, toDisk, usesCrlf } from "@/lib/text"
@@ -18,8 +20,11 @@ export const mod = mac ? "⌘" : "Ctrl+"
 /** Browsers keep Ctrl+N for themselves in a normal tab. */
 export const newFileKeys = web ? (mac ? "⌥N" : "Alt+N") : mod + "N"
 
-/** text is what is on disk (with \n); draft is what the editor holds when it differs. */
-export type Doc = { path: string; text: string; draft: string | null; crlf: boolean; mtime: number; untitled?: boolean }
+/**
+ * text is what is on disk (with \n); draft is what the editor holds when it differs.
+ * A converted file also has its pictures (name to base64), which are saved with it, and the folder it came from.
+ */
+export type Doc = { path: string; text: string; draft: string | null; crlf: boolean; mtime: number; untitled?: boolean; images?: Record<string, string>; folder?: string }
 export type Column = "files" | "source" | "preview"
 export const COLUMNS: Column[] = ["files", "source", "preview"]
 export const DEFAULT_LAYOUT = { filesW: 250, srcF: 0.5 }
@@ -58,6 +63,7 @@ type State = {
   docs: Record<string, Doc>
   wrap: boolean
   theme: ThemeMode
+  language: LanguageMode
   layout: { filesW: number; srcF: number; hidden: Column[] }
   dialog: "new-file" | "quick-open" | "headings" | null
   anchor: string | null
@@ -76,6 +82,7 @@ export const useDesk = create<State>(() => ({
   docs: {},
   wrap: saved.get("wrap", true),
   theme: "system",
+  language: "system",
   layout,
   dialog: null,
   anchor: null,
@@ -92,6 +99,8 @@ const patchDoc = (path: string, patch: Partial<Doc>) => {
   const k = paths.key(path)
   set((s) => (s.docs[k] ? { docs: { ...s.docs, [k]: { ...s.docs[k], ...patch } } } : s))
 }
+/** The web version's made-up folder for files opened on their own has a name in English. */
+export const shownPath = (path: string) => (web && (path + "/").startsWith(web.loose + "/") ? "/" + t("Opened files") + path.slice(web.loose.length) : path)
 const fail = (message: string) => toast.error(message)
 
 /* ---------- Recently opened ---------- */
@@ -113,7 +122,7 @@ export async function openRecent(path: string) {
     if (now !== path) forgetRecent(path)
     return await openPath(now)
   } catch (e) {
-    fail(`Can't open ${paths.base(path)}: ${explain(e)}.`)
+    fail(t("Can't open {name}: {why}.", { name: paths.base(path), why: explain(e) }))
     if (gone(e)) forgetRecent(path)
     return false
   }
@@ -153,7 +162,7 @@ export async function openDir(dir: string, { silent = false } = {}) {
     await settle()
     return true
   } catch (e) {
-    if (!silent) fail(`Can't open ${dir}: ${explain(e)}.`)
+    if (!silent) fail(t("Can't open {name}: {why}.", { name: dir, why: explain(e) }))
     return false
   }
 }
@@ -184,7 +193,7 @@ export async function openFile(path: string, anchor: string | null = null) {
       const doc = await read(path)
       set((s) => (s.docs[k] ? s : { docs: { ...s.docs, [k]: doc } }))
     } catch (e) {
-      fail(`Can't open ${paths.base(path)}: ${explain(e)}.`)
+      fail(t("Can't open {name}: {why}.", { name: paths.base(path), why: explain(e) }))
       return false
     }
     if (turn !== fileTurn) return false // another file was opened meanwhile
@@ -211,14 +220,14 @@ export async function goToFile(path: string, anchor: string | null = null) {
   } catch (e) {
     const doc = docOf(get(), path)
     if (!isDirty(doc) || !gone(e)) {
-      fail(`Can't open ${paths.base(path)}: ${explain(e)}.`)
+      fail(t("Can't open {name}: {why}.", { name: paths.base(path), why: explain(e) }))
       return false
     }
     // Unsaved edits of a file whose folder is gone: they stay, as a new file.
     path = freeName(paths.base(path))
     moveDoc(doc!.path, path)
     patchDoc(path, { untitled: true, text: "", crlf: false })
-    toast.info(`The folder of ${path} no longer exists`, { description: "Saving asks for a new place." })
+    toast.info(t("The folder of {name} no longer exists", { name: path }), { description: t("Saving asks for a new place.") })
   }
   return openFile(path, anchor)
 }
@@ -252,12 +261,52 @@ export async function openPath(typed: string) {
       return true
     }
     if (MD.test(path)) return await goToFile(path)
-    fail(`Can't open ${paths.base(path)}: it isn't a .md, .markdown or .mdx file.`)
+    if (IMPORT.test(path)) return await importFile(path, st.size)
+    fail(t("Can't open {name}: it isn't a Markdown, .docx, .txt or .pdf file.", { name: paths.base(path) }))
   } catch (e) {
-    fail(`Can't open ${wanted}: ${explain(e)}.`)
+    fail(t("Can't open {name}: {why}.", { name: wanted, why: explain(e) }))
     if (gone(e)) forgetRecent(wanted)
   }
   return false
+}
+
+/** Word, PDF and text files open as a new Markdown file. The original is only read. */
+async function importFile(path: string, size: number) {
+  const name = paths.base(path)
+  if (size > 50e6) throw new Error(t("it is larger than 50 MB"))
+  const busy = toast.loading(t("Converting {name}", { name }))
+  try {
+    const { text, images } = await convert(name, await desk.fs.readFile(path, "base64"))
+    const found = Object.keys(images).length
+    const file = freeName(name.replace(IMPORT, "") + ".md")
+    const doc: Doc = { path: file, text: "", draft: text, crlf: false, mtime: 0, untitled: true }
+    if (found) doc.images = images
+    if (!web) doc.folder = paths.parent(path) ?? undefined
+    editor.forget(paths.key(file))
+    set((s) => ({ docs: { ...s.docs, [paths.key(file)]: doc } }))
+    if (paths.same(get().cur, file)) set({ cur: null })
+    await openFile(file)
+    const notes = [t("The original stays as it is.")]
+    if (/\.pdf$/i.test(name)) notes.push(t("A PDF doesn't say what is a heading, a list or a table, so check the result. Pictures are left out."))
+    if (found) notes.push(web ? t("Saving asks for a folder, because its pictures are saved there too.") : t("Its pictures are saved beside it when you save."))
+    toast.success(t("Converted {name}", { name }), { id: busy, description: notes.join(" "), duration: 10_000, closeButton: true })
+    return true
+  } catch (e) {
+    toast.error(t("Can't open {name}: {why}.", { name, why: explain(e) }), { id: busy })
+    return false
+  }
+}
+/** Writes the pictures of a converted file, under names that are free there, and returns the text with those names. */
+async function saveImages(doc: Doc, dir: string, text: string) {
+  const all = Object.entries(doc.images ?? {})
+  for (const [name, data] of all) {
+    if (!text.includes(linkTo(name))) continue // its link was deleted
+    let free = name
+    for (let n = 2; await desk.fs.exists(paths.join(dir, free)); n++) free = name.replace(/(\.\w+)$/, `-${n}$1`)
+    await desk.fs.createImage(paths.join(dir, free), data)
+    text = text.replaceAll(linkTo(name), linkTo(free))
+  }
+  return text
 }
 
 export async function saveFile(path = get().cur, { quiet = false } = {}): Promise<boolean> {
@@ -284,19 +333,33 @@ export async function saveFile(path = get().cur, { quiet = false } = {}): Promis
     const latest = docOf(get(), doc.path)! // it may have been edited while saving
     patchDoc(doc.path, { text, mtime: mtimeMs, draft: latest.draft === text ? null : latest.draft })
     toast.dismiss("disk:" + paths.key(doc.path))
-    if (!quiet) toast.success(`Saved ${name}`, { id: "saved" })
+    if (!quiet) toast.success(t("Saved {name}", { name }), { id: "saved" })
     return true
   } catch (e) {
-    fail(`Couldn't save ${name}: ${explain(e)}.`)
+    fail(t("Couldn't save {name}: {why}.", { name, why: explain(e) }))
     return false
   }
+}
+/** Web: a picked file comes without its folder, so with pictures the folder is asked for instead. */
+async function placeWithPictures(doc: Doc) {
+  const dir = await desk.pickFolder()
+  if (!dir) return null
+  let path = paths.join(dir, doc.path)
+  for (let n = 2; await desk.fs.exists(path); n++) path = paths.join(dir, doc.path.replace(MD, ` ${n}$&`))
+  return path
 }
 /** First save of a blank file: asks for the place, then the file is like any other. */
 async function saveNew(doc: Doc): Promise<boolean> {
   try {
-    const path = await desk.pickNewFile(doc.path, get().dir || undefined)
+    const pictures = Object.keys(doc.images ?? {}).length > 0
+    const path = await (web && pictures ? placeWithPictures(doc) : desk.pickNewFile(doc.path, doc.folder ?? (get().dir || undefined)))
     if (!path) return false
-    const text = docOf(get(), doc.path)!.draft ?? ""
+    const before = docOf(get(), doc.path)!.draft ?? ""
+    const text = pictures ? await saveImages(doc, paths.parent(path)!, before) : before
+    if (text !== before) {
+      patchDoc(doc.path, { draft: text })
+      if (paths.same(doc.path, get().cur)) editor.replace(text)
+    }
     await desk.fs.writeFile(path, text)
     const { mtimeMs } = await desk.fs.stat(path)
     const [from, to] = [paths.key(doc.path), paths.key(path)]
@@ -309,14 +372,14 @@ async function saveNew(doc: Doc): Promise<boolean> {
       return { docs, cur: wasOpen ? path : s.cur }
     })
     if (replacedOpen) editor.replace(text)
-    toast.success(`Saved ${paths.base(path)}`, { id: "saved" })
+    toast.success(t("Saved {name}", { name: paths.base(path) }), { id: "saved" })
     const dir = paths.parent(path)
     if (wasOpen) saved.set("file", path)
     addRecent("files", path)
     if (dir && (wasOpen || paths.same(dir, get().dir))) await openDir(dir)
     return true
   } catch (e) {
-    fail(`Couldn't save ${doc.path}: ${explain(e)}.`)
+    fail(t("Couldn't save {name}: {why}.", { name: doc.path, why: explain(e) }))
     return false
   }
 }
@@ -324,7 +387,7 @@ export async function saveAll() {
   const dirty = dirtyDocs(get())
   let ok = 0
   for (const d of dirty) if (await saveFile(d.path, { quiet: true })) ok++
-  if (ok) toast.success(ok === 1 ? "Saved 1 file" : `Saved ${ok} files`, { id: "saved" })
+  if (ok) toast.success(plural(ok, "Saved 1 file", "Saved {n} files"), { id: "saved" })
   return ok === dirty.length
 }
 
@@ -332,12 +395,12 @@ export async function saveAll() {
 /** Says it once; after that a second save replaces the version on disk. */
 function warnChanged(path: string, mtime: number) {
   patchDoc(path, { mtime })
-  toast.warning(`${paths.base(path)} changed on disk`, {
+  toast.warning(t("{name} changed on disk", { name: paths.base(path) }), {
     id: "disk:" + paths.key(path),
-    description: "Saving again will replace those changes.",
+    description: t("Saving again will replace those changes."),
     duration: Infinity,
     closeButton: true,
-    action: { label: "Reload from disk", onClick: () => reload(path) },
+    action: { label: t("Reload from disk"), onClick: () => reload(path) },
   })
 }
 async function reload(path: string) {
@@ -345,9 +408,9 @@ async function reload(path: string) {
     const doc = await read(path)
     patchDoc(path, doc)
     if (paths.same(path, get().cur)) editor.replace(doc.text)
-    toast.info(`Reloaded ${paths.base(path)} from disk`, { id: "reloaded" })
+    toast.info(t("Reloaded {name} from disk", { name: paths.base(path) }), { id: "reloaded" })
   } catch (e) {
-    fail(`Couldn't reload ${paths.base(path)}: ${explain(e)}.`)
+    fail(t("Couldn't reload {name}: {why}.", { name: paths.base(path), why: explain(e) }))
   }
 }
 async function checkFile(path: string) {
@@ -387,7 +450,7 @@ async function recoverDrafts(again = true) {
     if (open) editor.replace(doc.draft!)
     return key
   })
-  if (count) toast.info(count === 1 ? "Recovered 1 file with unsaved changes" : `Recovered ${count} files with unsaved changes`, { id: "recovered", duration: 10_000 })
+  if (count) toast.info(plural(count, "Recovered 1 file with unsaved changes", "Recovered {n} files with unsaved changes"), { id: "recovered", duration: 10_000 })
   // After a reload, the page that was here before may still be closing.
   if (waiting && again) setTimeout(() => recoverDrafts(false), 500)
 }
@@ -398,7 +461,7 @@ export function discardChanges() {
   patchDoc(doc!.path, { draft: null })
   editor.replace(doc!.text)
   toast.dismiss("disk:" + paths.key(doc!.path))
-  toast.info(`Discarded the changes in ${paths.base(doc!.path)}`, { id: "discarded", description: `${mod}Z in the source brings them back.` })
+  toast.info(t("Discarded the changes in {name}", { name: paths.base(doc!.path) }), { id: "discarded", description: t("{keys} in the source brings them back.", { keys: mod + "Z" }) })
   if (!doc!.untitled) checkFile(doc!.path)
 }
 
@@ -409,11 +472,11 @@ export async function pasteImage(image: File) {
   const doc = docOf(get())
   if (!doc) return
   const dir = paths.parent(doc.path)
-  if (doc.untitled || !dir) return fail("Can't paste the image: save this file first, so that the image can go beside it.")
-  if (dir === web?.loose) return fail("Can't paste the image: choose Show its folder first, so that the image can go beside this file.")
+  if (doc.untitled || !dir) return fail(t("Can't paste the image: save this file first, so that the image can go beside it."))
+  if (dir === web?.loose) return fail(t("Can't paste the image: choose Show its folder first, so that the image can go beside this file."))
   const ext = PICTURES[image.type]
-  if (!ext) return fail("Can't paste the image: only PNG, JPEG, GIF and WebP images can be pasted.")
-  if (image.size > 8e6) return fail("Can't paste the image: it is larger than 8 MB.")
+  if (!ext) return fail(t("Can't paste the image: only PNG, JPEG, GIF and WebP images can be pasted."))
+  if (image.size > 8e6) return fail(t("Can't paste the image: it is larger than 8 MB."))
   try {
     const data = await new Promise<string>((resolve, reject) => {
       const r = new FileReader()
@@ -425,10 +488,10 @@ export async function pasteImage(image: File) {
     let name = ""
     for (let n = 1; !name || (await desk.fs.exists(paths.join(dir, name))); n++) name = `${stem}-image-${n}.${ext}`
     await desk.fs.createImage(paths.join(dir, name), data.slice(data.indexOf(",") + 1))
-    if (paths.same(doc.path, get().cur)) editor.insert(`![](${encodeURIComponent(name).replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29"))})`)
-    toast.success(`Saved ${name}`, { id: "saved", description: "The image is beside this file." })
+    if (paths.same(doc.path, get().cur)) editor.insert(`![](${linkTo(name)})`)
+    toast.success(t("Saved {name}", { name }), { id: "saved", description: t("The image is beside this file.") })
   } catch (e) {
-    fail(`Couldn't save the image: ${explain(e)}.`)
+    fail(t("Couldn't save the image: {why}.", { why: explain(e) }))
   }
 }
 
@@ -436,7 +499,7 @@ export async function pasteImage(image: File) {
 /** An empty file to write in straight away. It gets a name and a place at the first save. */
 export async function newBlank() {
   const { docs, layout } = get()
-  const path = freeName("Untitled.md")
+  const path = freeName(t("Untitled") + ".md")
   const k = paths.key(path)
   if (!docs[k]) set((s) => ({ docs: { ...s.docs, [k]: { path, text: "", draft: null, crlf: false, mtime: 0, untitled: true } } }))
   if (layout.hidden.includes("source")) toggleColumn("source")
@@ -446,17 +509,17 @@ export async function newBlank() {
 /** Returns what is wrong with the name, or null once the file is created and open. */
 export async function createFile(typed: string): Promise<string | null> {
   let name = typed.trim()
-  if (!name) return "Enter a file name."
+  if (!name) return t("Enter a file name.")
   const bad = badFileName(name)
   if (bad) return bad
   if (!MD.test(name)) name += ".md"
   const { dir } = get()
   const path = paths.join(dir, name)
   try {
-    if (await desk.fs.exists(path)) return `${name} already exists in this folder.`
+    if (await desk.fs.exists(path)) return t("{name} already exists in this folder.", { name })
     await desk.fs.createFile(path, `# ${name.replace(MD, "")}\n`)
   } catch (e) {
-    return `Couldn't create ${name}: ${explain(e)}.`
+    return t("Couldn't create {name}: {why}.", { name, why: explain(e) })
   }
   await openDir(dir)
   await openFile(path)
@@ -474,7 +537,7 @@ export function toggleColumn(c: Column) {
   const { hidden } = get().layout
   if (hidden.includes(c)) setLayout({ hidden: hidden.filter((h) => h !== c) })
   else if (hidden.length < 2) setLayout({ hidden: [...hidden, c] })
-  else toast.info("At least one column stays open.", { id: "columns" })
+  else toast.info(t("At least one column stays open."), { id: "columns" })
 }
 export function toggleWrap() {
   const wrap = !get().wrap
@@ -485,6 +548,20 @@ export function toggleWrap() {
 export async function setTheme(theme: ThemeMode) {
   set({ theme })
   await desk.setTheme(theme)
+}
+let systemLanguages: string[] = []
+/** Before the first drawing, so that nothing shows in another language first. */
+export async function startLanguage() {
+  const { mode, system } = await desk.getLanguage()
+  systemLanguages = system
+  setWords(pickLanguage(mode, system))
+  set({ language: mode })
+}
+export async function setLanguage(mode: LanguageMode) {
+  setWords(pickLanguage(mode, systemLanguages))
+  set({ language: mode })
+  editor.redraw()
+  await desk.setLanguage(mode)
 }
 export function find(replace: boolean) {
   const { cur, dialog, layout } = get()
@@ -512,18 +589,18 @@ async function settle() {
 export async function showFolder() {
   const { cur } = get()
   if (!cur) return
-  const path = await web!.folderOf(cur).catch((e) => void fail(`Can't show the folder of ${paths.base(cur)}: ${explain(e)}.`))
+  const path = await web!.folderOf(cur).catch((e) => void fail(t("Can't show the folder of {name}: {why}.", { name: paths.base(cur), why: explain(e) })))
   if (path) await goToFile(path)
 }
 export async function pickFolder() {
-  const p = await desk.pickFolder(from()).catch((e) => void fail(`Can't open the folder: ${explain(e)}.`))
+  const p = await desk.pickFolder(from()).catch((e) => void fail(t("Can't open the folder: {why}.", { why: explain(e) })))
   if (p) await openPath(p)
 }
 export async function pickFile() {
-  const p = await desk.pickFile(from()).catch((e) => void fail(`Can't open the file: ${explain(e)}.`))
+  const p = await desk.pickFile(from()).catch((e) => void fail(t("Can't open the file: {why}.", { why: explain(e) })))
   if (p) await openPath(p)
 }
-export const reveal = (path: string) => desk.reveal(path).catch((e) => fail(`Can't show ${paths.base(path)}: ${explain(e)}.`))
+export const reveal = (path: string) => desk.reveal(path).catch((e) => fail(t("Can't show {name}: {why}.", { name: paths.base(path), why: explain(e) })))
 
 const MENU: Record<string, () => unknown> = {
   "new-file": () => (get().dir ? setDialog("new-file") : newBlank()),
@@ -560,6 +637,7 @@ const MENU: Record<string, () => unknown> = {
     const path = cur && !docOf(get())?.untitled ? cur : dir
     if (path) reveal(path)
   },
+  ...Object.fromEntries((["system", "en", "es", "fr", "pt"] satisfies ("system" | Language)[]).map((l) => ["language-" + l, () => setLanguage(l)])),
   "toggle-files": () => isOpen() && toggleColumn("files"),
   "toggle-source": () => isOpen() && toggleColumn("source"),
   "toggle-preview": () => isOpen() && toggleColumn("preview"),
@@ -595,7 +673,7 @@ export function connect() {
     e.stopPropagation()
     if (web) {
       const item = [...e.dataTransfer!.items].find((i) => i.kind === "file")
-      if (item) web.pathForDrop(item).then((p) => { if (p) openPath(p) }, (err) => fail(`Can't open that: ${explain(err)}.`))
+      if (item) web.pathForDrop(item).then((p) => { if (p) openPath(p) }, (err) => fail(t("Can't open that: {why}.", { why: explain(err) })))
       return
     }
     const file = e.dataTransfer!.files[0]
@@ -654,7 +732,7 @@ export async function reopen() {
     if (!(await restore())) await openDir(last.path)
     set({ reopen: null })
   } catch (e) {
-    fail(`Can't open ${get().reopen}: ${explain(e)}.`)
+    fail(t("Can't open {name}: {why}.", { name: get().reopen!, why: explain(e) }))
   }
 }
 

@@ -1,4 +1,6 @@
 // The bridge from preload.js. Rejections carry messages such as "ENOENT: ...".
+import type { LanguageMode } from "@/lib/i18n"
+
 export type ThemeMode = "system" | "light" | "dark"
 
 export interface MdDesk {
@@ -25,6 +27,9 @@ export interface MdDesk {
   reveal(path: string): Promise<void>
   initialPath(): Promise<string | null>
   getTheme(): Promise<ThemeMode>
+  /** mode is what the person chose; system lists the computer's languages, best first. */
+  getLanguage(): Promise<{ mode: LanguageMode; system: string[] }>
+  setLanguage(mode: LanguageMode): Promise<void>
   setTheme(mode: ThemeMode): Promise<void>
   setDirty(count: number): Promise<void>
   closeNow(): Promise<void>

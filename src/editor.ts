@@ -6,8 +6,9 @@ import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/lang
 import { findNext, findPrevious, openSearchPanel, search, closeSearchPanel } from "@codemirror/search"
 import { Compartment, EditorState, Transaction } from "@codemirror/state"
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view"
-import { tags as t } from "@lezer/highlight"
+import { tags as tag } from "@lezer/highlight"
 import { findPanel, showReplace } from "@/components/find-panel"
+import { t } from "@/lib/i18n"
 import { type Edit, makeLink, toggleMark } from "@/lib/format"
 
 const theme = EditorView.theme({
@@ -31,13 +32,13 @@ const theme = EditorView.theme({
 })
 const muted = "var(--muted-foreground)"
 const highlight = HighlightStyle.define([
-  { tag: t.heading, fontWeight: "650" },
-  { tag: t.strong, fontWeight: "650" },
-  { tag: t.emphasis, fontStyle: "italic" },
-  { tag: t.strikethrough, textDecoration: "line-through" },
-  { tag: t.link, textDecoration: "underline", textUnderlineOffset: "3px" },
-  { tag: [t.url, t.quote, t.comment, t.meta, t.processingInstruction, t.contentSeparator, t.tagName, t.attributeName, t.angleBracket], color: muted },
-  { tag: [t.propertyName, t.definition(t.propertyName)], color: muted },
+  { tag: tag.heading, fontWeight: "650" },
+  { tag: tag.strong, fontWeight: "650" },
+  { tag: tag.emphasis, fontStyle: "italic" },
+  { tag: tag.strikethrough, textDecoration: "line-through" },
+  { tag: tag.link, textDecoration: "underline", textUnderlineOffset: "3px" },
+  { tag: [tag.url, tag.quote, tag.comment, tag.meta, tag.processingInstruction, tag.contentSeparator, tag.tagName, tag.attributeName, tag.angleBracket], color: muted },
+  { tag: [tag.propertyName, tag.definition(tag.propertyName)], color: muted },
 ])
 
 const wrapping = new Compartment()
@@ -71,7 +72,7 @@ const extensions = () => [
   yamlFrontmatter({ content: markdown({ base: markdownLanguage }) }), // its keymap continues lists on Enter
   syntaxHighlighting(highlight),
   theme,
-  EditorView.contentAttributes.of({ "aria-label": "Markdown source" }),
+  EditorView.contentAttributes.of(() => ({ "aria-label": t("Markdown source") })),
   wrapping.of(wrapOn ? EditorView.lineWrapping : []),
   search({ top: true, literal: true, createPanel: findPanel }),
   EditorView.domEventHandlers({
@@ -171,6 +172,10 @@ export const editor = {
     scroller.scrollTop = fraction * (scroller.scrollHeight - scroller.clientHeight)
   },
   focus: () => view.focus(),
+  /** The find bar and labels, in another language. */
+  redraw: () => view.dispatch({}),
+  /** Drops what is kept of a file, so that its next show starts afresh. */
+  forget: (key: string) => void kept.delete(key),
   /** Opens the find bar, with the selected text in it. */
   find(replace: boolean) {
     showReplace(replace)

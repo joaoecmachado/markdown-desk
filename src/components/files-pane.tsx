@@ -9,12 +9,13 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { desk, newFileKeys, openDir, openFile, openPath, paths, pickFolder, reopen, reveal, setDialog, showFolder, untitledDocs, useDesk } from "@/store"
+import { desk, newFileKeys, openDir, openFile, openPath, paths, pickFolder, reopen, reveal, setDialog, showFolder, shownPath, untitledDocs, useDesk } from "@/store"
 
 const has = (name: string, q: string) => name.toLowerCase().includes(q)
 
-const Unsaved = () => <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />
+const Unsaved = () => <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label={t("Unsaved changes")} />
 
 /** Blank files that were never saved. They are in no folder, so they are listed above it. */
 function NewFiles() {
@@ -24,8 +25,8 @@ function NewFiles() {
   if (!list.length) return null
   return (
     <>
-      <h2 className="px-2 pt-1 pb-1 text-xs font-medium text-muted-foreground">Not saved yet</h2>
-      <ul aria-label="New files" className="pb-2">
+      <h2 className="px-2 pt-1 pb-1 text-xs font-medium text-muted-foreground">{t("Not saved yet")}</h2>
+      <ul aria-label={t("New files")} className="pb-2">
         {list.map((d) => (
           <Row key={d.path} path={d.path} current={paths.same(d.path, cur)} icon={<FileText />} isNew onOpen={() => openFile(d.path)}>
             <span className="min-w-0 flex-1 truncate">{d.path}</span>
@@ -44,12 +45,12 @@ export function FilesPane() {
 function NoFolder() {
   const last = useDesk((s) => s.reopen)
   return (
-    <section aria-label="Files" className="h-full overflow-auto p-2">
+    <section aria-label={t("Files")} className="h-full overflow-auto p-2">
       <NewFiles />
       <div className="grid justify-items-start gap-2 px-2 pt-1 text-muted-foreground">
-        <p>No folder open.</p>
-        {last && <Button size="sm" variant="outline" className="max-w-full" onClick={reopen}><span className="truncate">Reopen {last}</span></Button>}
-        <Button size="sm" variant="outline" onClick={pickFolder}>Open folder</Button>
+        <p>{t("No folder open.")}</p>
+        {last && <Button size="sm" variant="outline" className="max-w-full" onClick={reopen}><span className="truncate">{t("Reopen {name}", { name: last })}</span></Button>}
+        <Button size="sm" variant="outline" onClick={pickFolder}>{t("Open folder")}</Button>
       </div>
     </section>
   )
@@ -67,30 +68,30 @@ function OpenFolder() {
   const up = paths.parent(dir)
 
   return (
-    <section aria-label="Files" className="flex h-full flex-col">
+    <section aria-label={t("Files")} className="flex h-full flex-col">
       <div className="flex items-center gap-0.5 px-2 pt-2">
-        <span className="min-w-0 flex-1 truncate pl-1 font-medium" title={dir}>{paths.base(dir)}</span>
-        <Tip label="Parent folder">
-          <Button variant="ghost" size="icon-xs" aria-label="Parent folder" disabled={!up} onClick={() => up && openDir(up)}>
+        <span className="min-w-0 flex-1 truncate pl-1 font-medium" title={shownPath(dir)}>{paths.base(shownPath(dir))}</span>
+        <Tip label={t("Parent folder")}>
+          <Button variant="ghost" size="icon-xs" aria-label={t("Parent folder")} disabled={!up} onClick={() => up && openDir(up)}>
             <ArrowUp />
           </Button>
         </Tip>
-        <Tip label="New file in this folder" keys={newFileKeys}>
-          <Button variant="ghost" size="icon-xs" aria-label="New file in this folder" onClick={() => setDialog("new-file")}><FilePlus /></Button>
+        <Tip label={t("New file in this folder")} keys={newFileKeys}>
+          <Button variant="ghost" size="icon-xs" aria-label={t("New file in this folder")} onClick={() => setDialog("new-file")}><FilePlus /></Button>
         </Tip>
-        <Tip label="Refresh">
-          <Button variant="ghost" size="icon-xs" aria-label="Refresh" onClick={() => openDir(dir)}><RefreshCw /></Button>
+        <Tip label={t("Refresh")}>
+          <Button variant="ghost" size="icon-xs" aria-label={t("Refresh")} onClick={() => openDir(dir)}><RefreshCw /></Button>
         </Tip>
       </div>
       {dir === desk.web?.loose ? <LooseHint /> : <PathRow key={dir} dir={dir} />}
       <div className="px-2 pb-1">
-        <Input type="search" placeholder="Filter" aria-label="Filter files" spellCheck={false} className="h-8"
+        <Input type="search" placeholder={t("Filter")} aria-label={t("Filter files")} spellCheck={false} className="h-8"
           value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
       <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]>div]:block!">
         <div className="p-2 pt-1">
           <NewFiles />
-          <ul aria-label="Markdown files">
+          <ul aria-label={t("Markdown files")}>
             {shownFiles.map((name) => {
               const path = paths.join(dir, name)
               const dirty = docs[paths.key(path)]?.draft != null
@@ -104,13 +105,13 @@ function OpenFolder() {
           </ul>
           {!shownFiles.length && (
             <p className="px-2 py-1.5 text-muted-foreground">
-              {q ? "No file matches the filter." : "No Markdown files in this folder."}
+              {q ? t("No file matches the filter.") : t("No Markdown files in this folder.")}
             </p>
           )}
           {shownDirs.length > 0 && (
             <>
-              <h2 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">Folders</h2>
-              <ul aria-label="Folders">
+              <h2 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">{t("Folders")}</h2>
+              <ul aria-label={t("Folders")}>
                 {shownDirs.map((name) => {
                   const path = paths.join(dir, name)
                   return (
@@ -133,8 +134,8 @@ function LooseHint() {
   const inside = useDesk((s) => !!s.cur && paths.same(paths.parent(s.cur), s.dir))
   return (
     <div className="grid justify-items-start gap-2 px-3 pt-1 pb-3 text-muted-foreground">
-      <p>The browser opened the file without its folder.</p>
-      {inside && <Button size="sm" variant="outline" onClick={showFolder}><FolderOpen />Show its folder</Button>}
+      <p>{t("The browser opened the file without its folder.")}</p>
+      {inside && <Button size="sm" variant="outline" onClick={showFolder}><FolderOpen />{t("Show its folder")}</Button>}
     </div>
   )
 }
@@ -161,8 +162,8 @@ function Row({ path, current, icon, isNew, onOpen, children }: {
           </button>
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <ContextMenuItem onSelect={onOpen}>Open</ContextMenuItem>
-          {!desk.web && !isNew && <ContextMenuItem onSelect={() => reveal(path)}>Show in folder</ContextMenuItem>}
+          <ContextMenuItem onSelect={onOpen}>{t("Open")}</ContextMenuItem>
+          {!desk.web && !isNew && <ContextMenuItem onSelect={() => reveal(path)}>{t("Show in folder")}</ContextMenuItem>}
         </ContextMenuContent>
       </ContextMenu>
     </li>
@@ -186,21 +187,21 @@ function PathRow({ dir }: { dir: string }) {
           if (await openPath(typed)) setEditing(false)
         }}
       >
-        <Input name="path" autoFocus defaultValue={dir} aria-label="Folder path" spellCheck={false}
+        <Input name="path" autoFocus defaultValue={dir} aria-label={t("Folder path")} spellCheck={false}
           className="h-7 px-2 font-mono text-xs md:text-xs"
           onFocus={(e) => e.target.select()} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} />
-        <Button type="submit" size="xs" variant="outline" className="h-7">Go</Button>
+        <Button type="submit" size="xs" variant="outline" className="h-7">{t("Go")}</Button>
       </form>
     )
   return (
     <div className="flex items-center gap-1 py-1.5 pr-2 pl-3">
-      <Breadcrumb className="min-w-0 flex-1" aria-label="Folder path">
+      <Breadcrumb className="min-w-0 flex-1" aria-label={t("Folder path")}>
         <BreadcrumbList className="flex-nowrap gap-1 text-xs sm:gap-1">
           {above.length > 0 && (
             <>
               <BreadcrumbItem>
                 <DropdownMenu>
-                  <DropdownMenuTrigger aria-label="Folders above" className="rounded-sm hover:text-foreground">
+                  <DropdownMenuTrigger aria-label={t("Folders above")} className="rounded-sm hover:text-foreground">
                     <BreadcrumbEllipsis className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
@@ -229,8 +230,8 @@ function PathRow({ dir }: { dir: string }) {
         </BreadcrumbList>
       </Breadcrumb>
       {!desk.web && (
-        <Tip label="Type a path">
-          <Button variant="ghost" size="icon-xs" aria-label="Type a path" onClick={() => setEditing(true)}><Pencil /></Button>
+        <Tip label={t("Type a path")}>
+          <Button variant="ghost" size="icon-xs" aria-label={t("Type a path")} onClick={() => setEditing(true)}><Pencil /></Button>
         </Tip>
       )}
     </div>

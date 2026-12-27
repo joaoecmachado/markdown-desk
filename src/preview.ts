@@ -3,8 +3,9 @@ import DOMPurify from "dompurify"
 import { marked } from "marked"
 import css from "./preview.css?inline"
 import { highlight, type Token } from "@/lib/highlight"
+import { t } from "@/lib/i18n"
 import { MD, slug, splitFrontMatter } from "@/lib/text"
-import { desk, goToFile, paths } from "@/store"
+import { desk, docOf, goToFile, paths, useDesk } from "@/store"
 
 const MIME: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
@@ -80,13 +81,15 @@ async function localImage(img: HTMLImageElement, dir: string) {
   const path = paths.resolve(dir, rel)
   const mime = MIME[(rel.split(".").pop() || "").toLowerCase()]
   if (!path || !mime) return
+  const waiting = docOf(useDesk.getState())?.images?.[rel] // of a converted file that isn't saved yet
+  if (waiting) return void (img.src = `data:${mime};base64,${waiting}`)
   const old = images.get(path)
   if (old) img.src = old.url // shown at once, so typing doesn't make it flicker
   try {
     const st = await desk.fs.stat(path)
     if (old?.mtime === st.mtimeMs) return
     if (st.size > IMAGE_CAP) {
-      img.alt = `[image not shown, larger than 8 MB: ${rel}]`
+      img.alt = `[${t("image not shown, larger than 8 MB: {name}", { name: rel })}]`
       return
     }
     const url = `data:${mime};base64,${await desk.fs.readFile(path, "base64")}`
@@ -94,7 +97,7 @@ async function localImage(img: HTMLImageElement, dir: string) {
     img.src = url
   } catch {
     img.removeAttribute("src")
-    img.alt = `[image not found: ${rel}]`
+    img.alt = `[${t("image not found: {name}", { name: rel })}]`
   }
 }
 

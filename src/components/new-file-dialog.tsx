@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { editor } from "@/editor"
+import { t } from "@/lib/i18n"
 import { createFile, setDialog, useDesk } from "@/store"
 
 export function NewFileDialog() {
@@ -26,17 +27,17 @@ export function NewFileDialog() {
           }}
         >
           <DialogHeader>
-            <DialogTitle>New file</DialogTitle>
-            <DialogDescription className="break-all">In {dir}</DialogDescription>
+            <DialogTitle>{t("New file")}</DialogTitle>
+            <DialogDescription className="break-all">{t("In {folder}", { folder: dir })}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Input name="name" autoFocus placeholder="new-note.md" aria-label="File name" spellCheck={false} autoComplete="off"
+            <Input name="name" autoFocus placeholder={t("new-note.md")} aria-label={t("File name")} spellCheck={false} autoComplete="off"
               aria-invalid={error != null} aria-describedby="new-file-error" onChange={() => setError(null)} />
             <p id="new-file-error" role="alert" className="min-h-5 text-destructive">{error}</p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={close}>Cancel</Button>
-            <Button type="submit">Create</Button>
+            <Button type="button" variant="outline" onClick={close}>{t("Cancel")}</Button>
+            <Button type="submit">{t("Create")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

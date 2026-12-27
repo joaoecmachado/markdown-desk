@@ -1,6 +1,7 @@
 // The browser's version of preload.js + main.js, built on the File System Access API (Edge and Chrome).
 // Paths are made up: /Notes/sub/a.md is a.md inside the picked folder "Notes". Nothing outside a picked folder is reachable.
 import { onUpdate, update } from "./update"
+import { t, type LanguageMode } from "@/lib/i18n"
 import type { MdDesk, ThemeMode } from "@/mdDesk"
 
 type Mode = { mode: "read" | "readwrite" }
@@ -14,6 +15,13 @@ type Picker = Window & {
   launchQueue?: { setConsumer(fn: (p: { files?: readonly (Dir | File_)[] }) => void): void }
 }
 const w = window as unknown as Picker
+const LANGUAGE = "mdd.language"
+const OPEN = () => [{ description: t("Markdown, Word, PDF and text"), accept: {
+  "text/markdown": [".md", ".markdown", ".mdx"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+  "application/pdf": [".pdf"],
+  "text/plain": [".txt"],
+} }]
 const MARKDOWN = [{ description: "Markdown", accept: { "text/markdown": [".md", ".markdown", ".mdx"] } }]
 
 /** Single files opened without their folder are listed under this name. */
@@ -283,7 +291,7 @@ const bridge: MdDesk = {
     // create: a file deleted meanwhile is brought back, as on the desktop.
     writeFile: coded((path, data) => write(path, data, true)),
     createFile: coded(async (path, data) => {
-      if (split(path)[0] === LOOSE) throw new Error("open a folder first, new files need one")
+      if (split(path)[0] === LOOSE) throw new Error(t("open a folder first, new files need one"))
       if (await bridge.fs.exists(path)) throw new Error("EEXIST: the file exists")
       await write(path, data, true)
     }),
@@ -302,12 +310,12 @@ const bridge: MdDesk = {
   pickFile: () =>
     picked(async () => (await w.showOpenFilePicker({
       id: "file",
-      types: MARKDOWN,
+      types: OPEN(),
     }))[0]),
   pickNewFile: (name) =>
     picked(() => w.showSaveFilePicker({ id: "file", suggestedName: name, types: MARKDOWN, excludeAcceptAllOption: true }).catch((e) => {
       // Save all with several new files: the browser opens one dialog per key press or click.
-      throw e.name === "SecurityError" ? new Error("the browser asks for one new file at a time, so save it again") : e
+      throw e.name === "SecurityError" ? new Error(t("the browser asks for one new file at a time, so save it again")) : e
     })),
   reveal: async () => {},
   initialPath: async () => null,
@@ -316,6 +324,8 @@ const bridge: MdDesk = {
     localStorage.setItem(THEME, mode)
     applyTheme(mode)
   },
+  getLanguage: async () => ({ mode: (localStorage.getItem(LANGUAGE) as LanguageMode | null) ?? "system", system: [...navigator.languages] }),
+  setLanguage: async (mode) => localStorage.setItem(LANGUAGE, mode),
   setDirty: async (n) => void (dirty = n),
   closeNow: async () => {},
   onMenu(fn) {
@@ -356,7 +366,7 @@ const bridge: MdDesk = {
           if ((e as Error).name === "AbortError") return null
           throw e
         }
-        if (!(await dir.resolve(file))) throw new Error(`it isn't in "${dir.name}", so pick the folder that holds it`)
+        if (!(await dir.resolve(file))) throw new Error(t('it isn\'t in "{folder}", so pick the folder that holds it', { folder: dir.name }))
       }
       await register(roots, dir!)
       return inRoots(file)

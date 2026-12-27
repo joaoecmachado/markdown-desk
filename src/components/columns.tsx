@@ -3,6 +3,7 @@ import type { GroupImperativeHandle } from "react-resizable-panels"
 import { FilesPane } from "@/components/files-pane"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { editor } from "@/editor"
+import { t } from "@/lib/i18n"
 import { preview } from "@/preview"
 import { clearAnchor, DEFAULT_LAYOUT, docOf, onEdit, pasteImage, paths, setLayout, useDesk } from "@/store"
 
@@ -89,7 +90,7 @@ export function Columns() {
         </ResizablePanel>
       )}
       {files && (source || prev) && (
-        <ResizableHandle className="z-10 after:w-2" id="split-files" aria-label="Resize the files column" disableDoubleClick
+        <ResizableHandle className="z-10 after:w-2" id="split-files" aria-label={t("Resize the files column")} disableDoubleClick
           onDoubleClick={() => reset({ filesW: DEFAULT_LAYOUT.filesW })} />
       )}
       {source && (
@@ -98,7 +99,7 @@ export function Columns() {
         </ResizablePanel>
       )}
       {source && prev && (
-        <ResizableHandle className="z-10 after:w-2" id="split-preview" aria-label="Resize the source and preview columns" disableDoubleClick
+        <ResizableHandle className="z-10 after:w-2" id="split-preview" aria-label={t("Resize the source and preview columns")} disableDoubleClick
           onDoubleClick={() => reset({ srcF: DEFAULT_LAYOUT.srcF })} />
       )}
       {prev && (
@@ -113,7 +114,7 @@ export function Columns() {
 function NoFile() {
   return (
     <p className="absolute inset-0 z-10 grid place-items-center bg-background p-6 text-center text-muted-foreground">
-      No file open. Pick one in the Files column.
+      {t("No file open. Pick one in the Files column.")}
     </p>
   )
 }
@@ -123,7 +124,7 @@ function SourcePane() {
   const host = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => editor.mount(host.current!), [])
   return (
-    <section aria-label="Source" className="relative h-full">
+    <section aria-label={t("Source")} className="relative h-full">
       <div ref={host} className="h-full" inert={none} />
       {none && <NoFile />}
     </section>
@@ -170,7 +171,7 @@ function PreviewPane() {
   return (
     <section
       ref={scroller}
-      aria-label="Preview"
+      aria-label={t("Preview")}
       tabIndex={0}
       className="relative h-full overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
       onScroll={(e) => {

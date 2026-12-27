@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n"
+
 export const MD = /\.(md|markdown|mdx)$/i
 
 export const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
@@ -21,21 +23,21 @@ export function splitFrontMatter(t: string): { front: string | null; body: strin
 
 /** Returns why a name can't be used, or null. */
 export function badFileName(name: string): string | null {
-  if (/[\\/:*?"<>|\u0000-\u001f]/.test(name)) return 'A file name can\'t contain \\ / : * ? " < > |'
-  if (/^\.+$/.test(name)) return "A file name can't be only dots."
-  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return `Windows reserves the name ${name.split(".")[0]}.`
+  if (/[\\/:*?"<>|\u0000-\u001f]/.test(name)) return t('A file name can\'t contain \\ / : * ? " < > |')
+  if (/^\.+$/.test(name)) return t("A file name can't be only dots.")
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return t("Windows reserves the name {name}.", { name: name.split(".")[0] })
   return null
 }
 
 export function explain(e: unknown): string {
   const m = String((e as Error)?.message ?? e).replace(/^Error: /, "")
-  if (m.startsWith("ENOENT")) return "it no longer exists"
-  if (m.startsWith("EACCES") || m.startsWith("EPERM")) return "access was refused"
-  if (m.startsWith("ENOTDIR")) return "that is not a folder"
-  if (m.startsWith("EISDIR")) return "that is a folder"
-  if (m.startsWith("EEXIST")) return "a file with that name already exists"
-  if (m.startsWith("ENOSPC")) return "the disk is full"
-  if (m.startsWith("EBUSY")) return "another program is using it"
-  if (m.startsWith("EENCODING")) return "it isn't UTF-8 text, and saving it here would damage it"
+  if (m.startsWith("ENOENT")) return t("it no longer exists")
+  if (m.startsWith("EACCES") || m.startsWith("EPERM")) return t("access was refused")
+  if (m.startsWith("ENOTDIR")) return t("that is not a folder")
+  if (m.startsWith("EISDIR")) return t("that is a folder")
+  if (m.startsWith("EEXIST")) return t("a file with that name already exists")
+  if (m.startsWith("ENOSPC")) return t("the disk is full")
+  if (m.startsWith("EBUSY")) return t("another program is using it")
+  if (m.startsWith("EENCODING")) return t("it isn't UTF-8 text, and saving it here would damage it")
   return m
 }

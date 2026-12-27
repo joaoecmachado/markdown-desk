@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('mdDesk', {
   initialPath: call('initialPath'),
   getTheme: call('getTheme'),
   setTheme: call('setTheme'),
+  getLanguage: call('getLanguage'),
+  setLanguage: call('setLanguage'),
   setDirty: call('setDirty'),
   closeNow: call('closeNow'),
   onMenu: listen('menu'),

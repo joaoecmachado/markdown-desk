@@ -5,10 +5,13 @@ const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
+const { LANGUAGES, pick, translate } = require('./main-text');
+
 const REPO = 'https://github.com/joaoecmachado/markdown-desk';
 const DEV_URL = app.isPackaged ? null : process.env.ELECTRON_RENDERER_URL || null;
 const INDEX = path.join(__dirname, 'renderer', 'index.html');
 const MARKDOWN = ['md', 'markdown', 'mdx'];
+const IMPORT = ['docx', 'pdf', 'txt'];
 const IMAGES = ['png', 'jpg', 'gif', 'webp'];
 const THEMES = ['system', 'light', 'dark'];
 
@@ -30,6 +33,8 @@ function saveSettings() {
     fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2));
   } catch (e) { console.error('Could not save settings:', e.message); }
 }
+const languageMode = () => (settings.language in LANGUAGES ? settings.language : 'system');
+const t = (s) => translate(pick(languageMode(), app.getPreferredSystemLanguages()), s);
 function windowBounds() {
   const b = settings.bounds;
   if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return { width: 1280, height: 800 };
@@ -103,9 +108,9 @@ async function askBeforeClose() {
   try {
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
-      message: dirtyCount === 1 ? '1 file has unsaved changes.' : `${dirtyCount} files have unsaved changes.`,
-      detail: 'If you don\'t save, the changes are lost.',
-      buttons: ['Save all', 'Don\'t save', 'Cancel'],
+      message: dirtyCount === 1 ? t('1 file has unsaved changes.') : t('{n} files have unsaved changes.').replace('{n}', dirtyCount),
+      detail: t('If you don\'t save, the changes are lost.'),
+      buttons: [t('Save all'), t('Don\'t save'), t('Cancel')],
       defaultId: 0, cancelId: 2, noLink: true,
     });
     if (response === 0) win?.webContents.send('menu', 'save-all-and-close');
@@ -123,13 +128,13 @@ function closeNow() { if (closing) return; closing = true; win?.close(); }
 function buildMenu() {
   const send = (action) => () => win?.webContents.send('menu', action);
   const mac = process.platform === 'darwin';
-  const item = (label, action, accelerator) => ({ id: action, label, accelerator, click: send(action) });
+  const item = (label, action, accelerator) => ({ id: action, label: t(label), accelerator, click: send(action) });
   // The editor handles these keys itself, only while it has the focus.
   const inEditor = (label, action, accelerator) => ({ ...item(label, action, accelerator), registerAccelerator: false });
   const sep = { type: 'separator' };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ role: 'appMenu' }] : []),
-    { label: '&File', submenu: [
+    { label: t('&File'), submenu: [
       item('New File…', 'new-file', 'CmdOrCtrl+N'),
       sep,
       item('Open Folder…', 'open-folder', 'CmdOrCtrl+O'),
@@ -146,12 +151,12 @@ function buildMenu() {
       item('Print…', 'print'),
       item('Save as PDF…', 'save-pdf'),
       sep,
-      mac ? { role: 'close' } : { role: 'quit' },
+      mac ? { role: 'close' } : { role: 'quit', label: t('Quit') },
     ] },
-    { label: '&Edit', submenu: [
-      { role: 'undo' }, { role: 'redo' },
+    { label: t('&Edit'), submenu: [
+      { role: 'undo', label: t('Undo') }, { role: 'redo', label: t('Redo') },
       sep,
-      { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
+      { role: 'cut', label: t('Cut') }, { role: 'copy', label: t('Copy') }, { role: 'paste', label: t('Paste') }, { role: 'selectAll', label: t('Select All') },
       sep,
       item('Find…', 'find', 'CmdOrCtrl+F'),
       item('Replace…', 'replace', mac ? 'Alt+Cmd+F' : 'Ctrl+H'),
@@ -161,25 +166,29 @@ function buildMenu() {
       inEditor('Italic', 'italic', 'CmdOrCtrl+I'),
       inEditor('Link', 'link', 'CmdOrCtrl+K'),
     ] },
-    { label: '&View', submenu: [
+    { label: t('&View'), submenu: [
       item('Files Column', 'toggle-files', 'CmdOrCtrl+1'),
       item('Source Column', 'toggle-source', 'CmdOrCtrl+2'),
       item('Preview Column', 'toggle-preview', 'CmdOrCtrl+3'),
       sep,
       item('Wrap Long Lines', 'toggle-wrap', 'Alt+Z'),
       sep,
-      { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
+      { label: t('Language'), submenu: ['system', ...Object.keys(LANGUAGES)].map((l) => ({
+        id: `language-${l}`, label: LANGUAGES[l] ?? t('System'), type: 'radio', checked: l === languageMode(), click: send(`language-${l}`),
+      })) },
       sep,
-      { role: 'togglefullscreen' },
+      { role: 'resetZoom', label: t('Actual Size') }, { role: 'zoomIn', label: t('Zoom In') }, { role: 'zoomOut', label: t('Zoom Out') },
+      sep,
+      { role: 'togglefullscreen', label: t('Full Screen') },
       ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }]),
     ] },
-    { role: 'windowMenu' },
-    { role: 'help', submenu: [
+    { role: 'windowMenu', label: t('&Window') },
+    { role: 'help', label: t('&Help'), submenu: [
       item('What’s New', 'whats-new'),
       item('Report a Bug…', 'report-bug'),
       item('Suggest an Idea…', 'suggest-idea'),
       sep,
-      { label: 'Markdown Desk on GitHub', click: () => shell.openExternal(REPO) },
+      { label: t('Markdown Desk on GitHub'), click: () => shell.openExternal(REPO) },
     ] },
   ]));
 }
@@ -231,7 +240,9 @@ function registerBridge() {
     return r.canceled ? null : r.filePaths[0];
   });
   handle('pickFile', async (from) => {
-    const r = await dialog.showOpenDialog(win, { defaultPath: from || undefined, properties: ['openFile'], filters: [{ name: 'Markdown', extensions: MARKDOWN }] });
+    const r = await dialog.showOpenDialog(win, { defaultPath: from || undefined, properties: ['openFile'], filters: [
+      { name: t('Markdown, Word, PDF and text'), extensions: [...MARKDOWN, ...IMPORT] }, { name: 'Markdown', extensions: MARKDOWN },
+    ] });
     return r.canceled ? null : r.filePaths[0];
   });
   handle('pickNewFile', async (name, from) => {
@@ -262,6 +273,11 @@ function registerBridge() {
   handle('setTheme', async (mode) => {
     if (!THEMES.includes(mode)) throw new Error('EINVAL: unknown theme');
     nativeTheme.themeSource = mode; settings.theme = mode; saveSettings();
+  });
+  handle('getLanguage', async () => ({ mode: languageMode(), system: app.getPreferredSystemLanguages() }));
+  handle('setLanguage', async (mode) => {
+    if (mode !== 'system' && !(mode in LANGUAGES)) throw new Error('EINVAL: unknown language');
+    settings.language = mode; saveSettings(); buildMenu();
   });
   handle('setDirty', async (n) => { dirtyCount = Number(n) || 0; if (process.platform === 'darwin') win.setDocumentEdited(dirtyCount > 0); });
   handle('closeNow', async () => closeNow());

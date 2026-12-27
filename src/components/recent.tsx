@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { FileText, Folder } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
+import { t } from "@/lib/i18n"
 import { clearRecent, desk, forgetRecent, openRecent, paths, reveal, useDesk } from "@/store"
 
 /** What was opened before, newest first. */
@@ -11,10 +12,10 @@ export function Recent() {
   return (
     <div className="mt-4 grid w-full max-w-xl justify-items-center gap-2">
       <div className="flex w-full flex-wrap justify-center gap-x-6 gap-y-4 text-left">
-        <List title="Recent folders" icon={<Folder />} list={dirs} />
-        <List title="Recent files" icon={<FileText />} list={files} />
+        <List title={t("Recent folders")} icon={<Folder />} list={dirs} />
+        <List title={t("Recent files")} icon={<FileText />} list={files} />
       </div>
-      <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={clearRecent}>Clear recent</Button>
+      <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={clearRecent}>{t("Clear recent")}</Button>
     </div>
   )
 }
@@ -45,9 +46,9 @@ function List({ title, icon, list }: { title: string; icon: ReactNode; list: str
                   </button>
                 </ContextMenuTrigger>
                 <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => openRecent(path)}>Open</ContextMenuItem>
-                  {!desk.web && <ContextMenuItem onSelect={() => reveal(path)}>Show in folder</ContextMenuItem>}
-                  <ContextMenuItem onSelect={() => forgetRecent(path)}>Remove from list</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => openRecent(path)}>{t("Open")}</ContextMenuItem>
+                  {!desk.web && <ContextMenuItem onSelect={() => reveal(path)}>{t("Show in folder")}</ContextMenuItem>}
+                  <ContextMenuItem onSelect={() => forgetRecent(path)}>{t("Remove from list")}</ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
             </li>

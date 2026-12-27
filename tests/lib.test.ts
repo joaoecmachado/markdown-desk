@@ -1,6 +1,12 @@
-import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { describeSystem, makeLinks } from "../src/lib/links"
+import { readdirSync, readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import { decodeText, fromLines, fromText, type Line } from "../src/lib/convert"
+import { pickLanguage, plural, setWords, t } from "../src/lib/i18n"
+import { es } from "../src/locales/es"
+import { fr } from "../src/locales/fr"
+import { pt } from "../src/locales/pt"
 import { type Edit, makeLink, toggleMark } from "../src/lib/format"
 import { headings } from "../src/lib/headings"
 import { makePaths } from "../src/lib/paths"
@@ -139,4 +145,76 @@ it("lists headings with their place in the source", () => {
   const found = headings(text)
   expect(found.map((h) => [h.level, h.text])).toEqual([[1, "One two three"], [2, "Under"], [2, "Raw"], [3, "Last"]])
   expect(found.map((h) => text.slice(h.pos, h.pos + 5))).toEqual(["# One", "Under", "<h2 a", "### L"])
+})
+
+describe("plain text to Markdown", () => {
+  it("reads the usual encodings", () => {
+    expect(decodeText(new Uint8Array([0xe9, 0x74, 0xe9]))).toBe("été")
+    expect(decodeText(new TextEncoder().encode("\uFEFFété"))).toBe("été")
+    expect(decodeText(new Uint8Array([0xff, 0xfe, 0xe9, 0x00]))).toBe("é")
+  })
+  it("keeps line breaks, lists and angle brackets", () => {
+    expect(fromText("Ana\r\nRua 1\r\n\r\n\r\n\u2022 one\r\n\u2022 two\r\n")).toBe("Ana  \nRua 1\n\n- one\n- two\n")
+    expect(fromText("a <b> c < d")).toBe("a \\<b> c < d\n")
+    expect(fromText("    First words\nsecond line")).toBe("First words  \nsecond line\n")
+  })
+  it("ignores the line breaks of text wrapped at a fixed width", () => {
+    const line = "words that fill a line of about seventy characters as old programs do"
+    expect(fromText(`${line}\n${line}\n${line}\nend`)).not.toContain("  \n")
+  })
+})
+
+describe("PDF lines to Markdown", () => {
+  const line = (text: string, y: number, o: Partial<Line> = {}): Line => {
+    const x = o.x ?? 50
+    const right = o.right ?? x + text.length * 5
+    return { text, x, y, right, size: 10, page: 1, cells: [{ text, x, right }], ...o }
+  }
+  it("finds headings by size, joins paragraphs and cut words", () => {
+    const long = "This line reaches the right side of the page, as most of them do, coop-"
+    expect(fromLines([line("Big", 700, { size: 18 }), line(long, 670), line("eration goes on.", 658), line("New one.", 630)], 1))
+      .toBe("# Big\n\nThis line reaches the right side of the page, as most of them do, cooperation goes on.\n\nNew one.\n")
+  })
+  it("nests lists and builds tables", () => {
+    const row = (a: string, b: string, y: number) => line(`${a} ${b}`, y, { cells: [{ text: a, x: 50, right: 80 }, { text: b, x: 200, right: 230 }] })
+    expect(fromLines([line("• a", 700), line("– b", 688, { x: 70 }), line("• c", 676), row("H", "I", 640), row("1", "2|3", 628), line("more", 616, { x: 200 }), row("4", "5", 604)], 1))
+      .toBe("- a\n    - b\n- c\n\n| H | I |\n| --- | --- |\n| 1 | 2\\|3 more |\n| 4 | 5 |\n")
+  })
+  it("drops page headers and numbers", () => {
+    const page = (n: number) => [line("The Book", 800, { page: n }), line(`Text of ${"abc"[n - 1]}.`, 600, { page: n }), line(`${n}`, 20, { page: n })]
+    expect(fromLines([1, 2, 3].flatMap(page), 3)).toBe("Text of a.\n\nText of b.\n\nText of c.\n")
+  })
+})
+
+describe("languages", () => {
+  const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join()
+  it("follows the system's first known language", () => {
+    expect(pickLanguage("system", ["de-DE", "pt-BR", "en-US"])).toBe("pt")
+    expect(pickLanguage("system", ["ja"])).toBe("en")
+    expect(pickLanguage("fr", ["es"])).toBe("fr")
+  })
+  it("keeps the same blanks in every translation, and has none left over", () => {
+    const source = ["src", "src/components", "src/components/ui", "src/lib", "src/web"].flatMap((d) => readdirSync(d).filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(`${d}/${f}`, "utf8"))).join("\n").replaceAll("\\'", "'").replaceAll("\\\\", "\\")
+    for (const key of Object.keys(es) as (keyof typeof es)[]) {
+      for (const words of [es, fr, pt]) expect(holes(words[key]), key).toBe(holes(key))
+      expect(source.includes(`"${key}"`) || source.includes(`'${key}'`), `unused: ${key}`).toBe(true)
+    }
+  })
+  it("has every native menu text", () => {
+    const { TEXT, LANGUAGES, pick } = createRequire(import.meta.url)("../main-text.js")
+    const main = readFileSync("main.js", "utf8").replaceAll("\\'", "'")
+    const used = [...main.matchAll(/\b(?:t|item|inEditor)\('(.+?)'(?=[),])/g)].map((m) => m[1])
+    expect(used.length).toBeGreaterThan(40)
+    for (const l of ["es", "fr", "pt"]) for (const key of used) expect(TEXT[l][key], `${l}: ${key}`).toBeTruthy()
+    for (const key of Object.keys(TEXT.es)) expect(used, `unused: ${key}`).toContain(key)
+    expect(Object.keys(LANGUAGES)).toEqual(["en", "es", "fr", "pt"])
+    expect(pick("system", ["fr-CA"])).toBe("fr")
+  })
+  it("fills in and counts", () => {
+    globalThis.document ??= { documentElement: {} } as Document
+    setWords("pt")
+    expect(t("Saved {name}", { name: "a.md" })).toBe("a.md guardado")
+    expect([1, 2].map((n) => plural(n, "Saved 1 file", "Saved {n} files"))).toEqual(["1 ficheiro guardado", "2 ficheiros guardados"])
+    setWords("en")
+  })
 })

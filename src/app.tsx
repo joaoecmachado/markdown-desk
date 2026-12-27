@@ -12,6 +12,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Kbd } from "@/components/ui/kbd"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { t } from "@/lib/i18n"
 import { connect, dirtyDocs, goToFile, mod, newBlank, newFileKeys, pickFile, paths, pickFolder, reopen, start, useDesk } from "@/store"
 
 let started = false
@@ -19,6 +20,7 @@ let started = false
 export function App() {
   const ready = useDesk((s) => s.ready)
   const theme = useDesk((s) => s.theme)
+  useDesk((s) => s.language) // everything below is drawn again in the new language
   const empty = useDesk((s) => !s.dir && !s.cur)
   useEffect(() => {
     const off = connect()
@@ -38,7 +40,8 @@ export function App() {
       <NewFileDialog />
       <QuickOpen />
       <GoToHeading />
-      <Toaster theme={theme} position="bottom-right" offset={{ bottom: 40, right: 16 }} />
+      <Toaster theme={theme} position="bottom-right" offset={{ bottom: 40, right: 16 }}
+        containerAriaLabel={t("Notifications")} toastOptions={{ closeButtonAriaLabel: t("Close") }} />
     </TooltipProvider>
   )
 }
@@ -54,28 +57,28 @@ function Welcome() {
         <EmptyMedia>
           <Logo className="w-14" />
         </EmptyMedia>
-        <EmptyTitle>Open a folder to start</EmptyTitle>
+        <EmptyTitle>{t("Open a folder to start")}</EmptyTitle>
         <EmptyDescription>
-          Markdown Desk lists the .md files in a folder, with the source and a live preview beside them. You can also
-          drop a file or folder here, or start with a blank file.
+          {t("Markdown Desk lists the .md files in a folder, with the source and a live preview beside them. You can also drop a file or folder here, or start with a blank file.")}{" "}
+          {t("Word, PDF and text files open as Markdown.")}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="max-w-xl">
         <div className="flex flex-wrap justify-center gap-2">
-          {last && <Button onClick={reopen}>Reopen {last}</Button>}
+          {last && <Button onClick={reopen}>{t("Reopen {name}", { name: last })}</Button>}
           <Button variant={last ? "outline" : "default"} onClick={pickFolder}>
-            Open folder {!last && <Kbd className="bg-primary-foreground/15 text-primary-foreground/80">{mod}O</Kbd>}
+            {t("Open folder")} {!last && <Kbd className="bg-primary-foreground/15 text-primary-foreground/80">{mod}O</Kbd>}
           </Button>
           <Button variant="outline" onClick={pickFile}>
-            Open file
+            {t("Open file")}
           </Button>
           <Button variant="outline" onClick={newBlank}>
-            New file <Kbd>{newFileKeys}</Kbd>
+            {t("New file")} <Kbd>{newFileKeys}</Kbd>
           </Button>
         </div>
         {unsaved.length > 0 && (
-          <section aria-label="Unsaved files" className="mt-2 grid w-full max-w-sm gap-1">
-            <h2 className="text-xs font-medium text-muted-foreground">Unsaved files</h2>
+          <section aria-label={t("Unsaved files")} className="mt-2 grid w-full max-w-sm gap-1">
+            <h2 className="text-xs font-medium text-muted-foreground">{t("Unsaved files")}</h2>
             {unsaved.map((d) => (
               <Button key={d.path} variant="ghost" size="sm" title={d.path} className="min-w-0" onClick={() => goToFile(d.path)}>
                 <span className="truncate">{paths.base(d.path)}</span>

@@ -89,6 +89,8 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 10. Find and replace (Ctrl+F, Ctrl+H; F3 and Shift+F3), Go to heading (Ctrl+G), bold, italic and link (Ctrl+B, Ctrl+I, Ctrl+K in the source), Print, Save as PDF (desktop; browsers do it in the print window) and Discard changes, which undo takes back. "This file" in the top bar has the ones without a place of their own.
 11. The home screen's top bar has only Theme and Help; the column switch, file tools and Save appear once something is open.
 12. A pasted image is saved beside the file as `name-image-1.png`, never over another file, and linked at the cursor. A file without a folder is refused with the reason.
+13. Open file, drop and "Open with" also take .docx, .txt and .pdf (`src/lib/convert.ts`, loaded only then). The result is a new unsaved file; the original is only read. Pictures of a Word file stay in `Doc.images` until the first save writes them beside it, under free names. PDF structure is guessed from text sizes and positions; PDF pictures are left out.
+14. The interface is in English, Spanish, French and Portuguese (Portugal), following the system unless chosen in Settings or View > Language. **Every text goes through `t()` from `src/lib/i18n.ts`**: the English text is the key, and `src/locales/*.ts` need it in all three languages (type-checked). Native menus and dialogs use `main-text.js`. Use European Portuguese ("ficheiro", "guardar", "ecrã"). Never find elements by a translated label in CSS or code.
 
 ## History
 

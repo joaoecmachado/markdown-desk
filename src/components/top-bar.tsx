@@ -1,4 +1,4 @@
-import { Bug, CircleHelp, FilePenLine, House, Lightbulb, Monitor, Moon, Search, Sparkles, Sun, WrapText } from "lucide-react"
+import { Bug, CircleHelp, FilePenLine, House, Languages, Lightbulb, Monitor, Moon, Search, Settings, Sparkles, Sun, WrapText } from "lucide-react"
 import { DocumentMenu } from "@/components/document-menu"
 import { Logo } from "@/components/logo"
 import { Tip } from "@/components/tip"
@@ -15,13 +15,15 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { LANGUAGES, t, type LanguageMode } from "@/lib/i18n"
 import { appVersion, links } from "@/lib/links"
 import type { ThemeMode } from "@/mdDesk"
 import {
-  closeFolder, COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+  closeFolder, COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setLanguage, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
 } from "@/store"
 
-const NAMES: Record<Column, string> = { files: "Files", source: "Source", preview: "Preview" }
+const NAMES = { files: "Files", source: "Source", preview: "Preview" } as const satisfies Record<Column, string>
+const COLUMN = { files: "Files column", source: "Source column", preview: "Preview column" } as const satisfies Record<Column, string>
 
 export function TopBar() {
   const cur = useDesk((s) => s.cur)
@@ -30,6 +32,7 @@ export function TopBar() {
   const hidden = useDesk((s) => s.layout.hidden)
   const wrap = useDesk((s) => s.wrap)
   const theme = useDesk((s) => s.theme)
+  const language = useDesk((s) => s.language)
   const home = !dir && !cur // nothing is open, so only what works without a file is shown
   const shown = COLUMNS.filter((c) => !hidden.includes(c))
 
@@ -39,8 +42,8 @@ export function TopBar() {
       <div className="flex min-w-0 items-center gap-2">
         <Logo oneInk className="ml-1 w-5 shrink-0 max-[720px]:hidden" />
         {(dir || cur) && (
-          <Tip label={dir ? "Close folder" : "Home screen"}>
-            <Button variant="ghost" size="icon-sm" aria-label={dir ? "Close folder" : "Home screen"} onClick={closeFolder}>
+          <Tip label={t(dir ? "Close folder" : "Home screen")}>
+            <Button variant="ghost" size="icon-sm" aria-label={t(dir ? "Close folder" : "Home screen")} onClick={closeFolder}>
               <House />
             </Button>
           </Tip>
@@ -49,7 +52,7 @@ export function TopBar() {
           <h1 className="truncate font-medium" title={cur ?? undefined}>
             {cur ? paths.base(cur) : "Markdown Desk"}
           </h1>
-          {dirty && <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label="Unsaved changes" />}
+          {dirty && <span className="size-2 shrink-0 rounded-full bg-foreground" role="img" aria-label={t("Unsaved changes")} />}
         </div>
       </div>
       {home ? <span /> : (
@@ -57,7 +60,7 @@ export function TopBar() {
           type="multiple"
           variant="outline"
           size="sm"
-          aria-label="Columns shown"
+          aria-label={t("Columns shown")}
           value={shown}
           onValueChange={(next) => {
             const changed = COLUMNS.find((c) => next.includes(c) !== shown.includes(c))
@@ -65,8 +68,8 @@ export function TopBar() {
           }}
         >
           {COLUMNS.map((c, i) => (
-            <ToggleGroupItem key={c} value={c} title={`${NAMES[c]} column (${mod}${i + 1})`}>
-              {NAMES[c]}
+            <ToggleGroupItem key={c} value={c} title={`${t(COLUMN[c])} (${mod}${i + 1})`}>
+              {t(NAMES[c])}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -74,20 +77,20 @@ export function TopBar() {
       <div data-slot="actions" className="flex items-center justify-end gap-1">
         {!home && (
           <>
-            <Tip label="New blank file">
-              <Button variant="ghost" size="icon-sm" aria-label="New blank file" onClick={newBlank}>
+            <Tip label={t("New blank file")}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("New blank file")} onClick={newBlank}>
                 <FilePenLine />
               </Button>
             </Tip>
-            <Tip label="Quick open" keys={mod + "P"}>
-              <Button variant="ghost" size="icon-sm" aria-label="Quick open" disabled={!dir} onClick={() => setDialog("quick-open")}>
+            <Tip label={t("Quick open")} keys={mod + "P"}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Quick open")} disabled={!dir} onClick={() => setDialog("quick-open")}>
                 <Search />
               </Button>
             </Tip>
-            <Tip label="Wrap long lines" keys={mac ? "⌥Z" : "Alt+Z"}>
+            <Tip label={t("Wrap long lines")} keys={mac ? "⌥Z" : "Alt+Z"}>
               {/* The span keeps the tooltip's data-state off the toggle, which uses the same attribute for on and off. */}
-              <span>
-                <Toggle size="sm" aria-label="Wrap long lines" pressed={wrap} onPressedChange={toggleWrap}>
+              <span className="max-[720px]:hidden">
+                <Toggle size="sm" aria-label={t("Wrap long lines")} pressed={wrap} onPressedChange={toggleWrap}>
                   <WrapText />
                 </Toggle>
               </span>
@@ -96,47 +99,55 @@ export function TopBar() {
           </>
         )}
         <DropdownMenu>
-          <Tip label="Theme">
+          <Tip label={t("Settings")}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Theme">
-                <Sun className="dark:hidden" />
-                <Moon className="hidden dark:block" />
+              <Button variant="ghost" size="icon-sm" aria-label={t("Settings")}>
+                <Settings />
               </Button>
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent align="end">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Theme")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
-              <DropdownMenuRadioItem value="system"><Monitor /> System</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="light"><Sun /> Light</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="dark"><Moon /> Dark</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="system"><Monitor /> {t("System")}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="light"><Sun /> {t("Light")}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="dark"><Moon /> {t("Dark")}</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Language")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={language} onValueChange={(v) => setLanguage(v as LanguageMode)}>
+              <DropdownMenuRadioItem value="system"><Languages /> {t("System")}</DropdownMenuRadioItem>
+              {Object.entries(LANGUAGES).map(([code, name]) => (
+                <DropdownMenuRadioItem key={code} value={code} lang={code} className="pl-14">{name}</DropdownMenuRadioItem>
+              ))}
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
-          <Tip label="Help and feedback">
+          <Tip label={t("Help and feedback")}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Help and feedback">
+              <Button variant="ghost" size="icon-sm" aria-label={t("Help and feedback")}>
                 <CircleHelp />
               </Button>
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
-              <a href={links["whats-new"]} target="_blank" rel="noopener"><Sparkles /> What's new</a>
+              <a href={links["whats-new"]} target="_blank" rel="noopener"><Sparkles /> {t("What's new")}</a>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <a href={links["report-bug"]} target="_blank" rel="noopener"><Bug /> Report a bug</a>
+              <a href={links["report-bug"]} target="_blank" rel="noopener"><Bug /> {t("Report a bug")}</a>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <a href={links["suggest-idea"]} target="_blank" rel="noopener"><Lightbulb /> Suggest an idea</a>
+              <a href={links["suggest-idea"]} target="_blank" rel="noopener"><Lightbulb /> {t("Suggest an idea")}</a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Version {appVersion}</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Version {version}", { version: appVersion })}</DropdownMenuLabel>
           </DropdownMenuContent>
         </DropdownMenu>
         {!home && (
-          <Button size="sm" disabled={!dirty} title={`Save (${mod}S)`} onClick={() => saveFile()}>
-            Save
+          <Button size="sm" disabled={!dirty} title={`${t("Save")} (${mod}S)`} onClick={() => saveFile()}>
+            {t("Save")}
           </Button>
         )}
       </div>

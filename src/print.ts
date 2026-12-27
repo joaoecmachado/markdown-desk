@@ -1,5 +1,6 @@
 // Printing and PDF: a copy of the preview on its own, in light colours, that only shows on paper (see index.css).
 import { toast } from "sonner"
+import { t } from "@/lib/i18n"
 import { explain, MD } from "@/lib/text"
 import { preview } from "@/preview"
 import { desk, docOf, paths, reveal, useDesk } from "@/store"
@@ -35,8 +36,8 @@ export const savePdf = () =>
     const file = name + ".pdf"
     try {
       const path = await desk.savePdf!(file, useDesk.getState().dir || undefined)
-      if (path) toast.success(`Saved ${paths.base(path)}`, { id: "saved", action: { label: "Show in folder", onClick: () => reveal(path) } })
+      if (path) toast.success(t("Saved {name}", { name: paths.base(path) }), { id: "saved", action: { label: t("Show in folder"), onClick: () => reveal(path) } })
     } catch (e) {
-      toast.error(`Couldn't save ${file}: ${explain(e)}.`)
+      toast.error(t("Couldn't save {name}: {why}.", { name: file, why: explain(e) }))
     }
   })
