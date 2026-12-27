@@ -33,7 +33,7 @@ src/editor.ts       the one CodeMirror 6 view, kept outside React so undo surviv
 src/preview.ts      marked -> DOMPurify -> shadow root; links, images, headings
 src/print.ts        printing and PDF: a light copy of the preview in #print, shown only on paper
 src/lib/            path, text, formatting and heading helpers, drafts.ts (recovery), Shiki highlighting (tokens, never HTML)
-src/components/     app UI; src/components/ui/ is stock shadcn/ui (new-york, neutral)
+src/components/     app UI; src/components/ui/ is stock shadcn/ui (new-york, neutral; primary is yellow)
 renderer/           build output, not committed
 ```
 
@@ -51,15 +51,15 @@ renderer/           build output, not committed
 - A fixed theme is applied by switching the `prefers-color-scheme` rules on or off, not with a class.
 - The installed app draws its own title bar (Window Controls Overlay, `src/web/title-bar.css`) once the person turns it on with the arrow in the title bar.
 - `.github/workflows/pages.yml` publishes to GitHub Pages, only from `main` and only by hand. Pages of the owner's other repositories share the same origin and could read this app's storage, so don't host untrusted code there.
-- Browsers notice a new icon by its file name, so rename `web/mark-*.png` when the logo changes.
+- Browsers notice a new icon by its file name, so rename `web/m-arrow-*.png` when the logo changes.
 - `tests/web.mjs` replaces the native folder picker, so check real folders by hand.
 
 ## Design
 
 The colours, sizes and type are in `src/index.css` and `src/preview.css`. The brand rules that affect the code:
 
-- The interface has no hue: greys, with `destructive` for errors only. The logo's yellow (#fdc700) never colours a button, link, focus or selection.
-- The app icon is the white mark on a dark tile, in both themes. Windows' icons without a tile use the one-ink mark. The web app's icon is the black mark without a tile, by the owner's choice; its browser tab icon (`web/favicon.svg`) turns white in the dark theme. `docs/logo.svg` is for light grounds, `docs/logo-on-dark.svg` for dark ones. In the window, `src/components/logo.tsx` draws the mark: one ink in the top bar, two inks on the welcome screen. Don't redraw, recolour or tilt them.
+- The interface is grey with one accent, the logo's yellow (`--highlight`, #fdc700). It marks where you are and what to do next: the main button, the current file and line, search matches and `<mark>`. Text on it is `--highlight-foreground`. It is never a text colour, a link, a focus ring or the unsaved dot: on white it is only 1.5:1. `destructive` is for errors only.
+- The mark is an M whose middle leg is the Markdown arrow, made from the Markdown mark (Dustin Curtis, CC0). The arrow is always yellow. The app icon is the white mark on a dark tile, in both themes. Windows' icons without a tile are the mark alone, white on dark and black on light. The web app's icon is the black mark without a tile, by the owner's choice; its browser tab icon (`web/favicon.svg`) turns white in the dark theme. `docs/logo.svg` is for light grounds, `docs/logo-on-dark.svg` for dark ones. In the window, `src/components/logo.tsx` draws the mark. Don't redraw, recolour or tilt it.
 - Text is 14 px, or 12 px for small text; weights 400, 500 and 600. Buttons are 36, 32 or 24 px high, icons 16 px, or 12 px in the smallest buttons.
 - Lucide icons. An icon-only button has a tooltip with the same words as its label. Sentence case, no exclamation marks, British spelling.
 - `docs/screenshot.png` and the window inside `web/social-preview.png` show the real app: retake them when the window changes.

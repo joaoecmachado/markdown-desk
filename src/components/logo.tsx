@@ -1,9 +1,11 @@
-/** The mark from build/mark.svg, in the theme's text colour. Under 32 px wide it is one ink, without the yellow point. */
-export function Logo({ oneInk, className }: { oneInk?: boolean; className?: string }) {
+/** The mark from build/mark.svg: the M in the theme's text colour, the arrow in the highlight. `line` is its thickness on a 24 grid. */
+export function Logo({ line = 1.5, className }: { line?: number; className?: string }) {
+  const edge = 4 - line / 2
+  const size = 16 + line
   return (
-    <svg viewBox="0 0 800 720" className={className} aria-hidden data-slot="logo">
-      <path fill="currentColor" d="M220 0H580A220 220 0 0 1 800 220V680A40 40 0 0 1 760 720H620A40 40 0 0 1 580 680V255A35 35 0 0 0 510 255V580H290V255A35 35 0 0 0 220 255V680A40 40 0 0 1 180 720H40A40 40 0 0 1 0 680V220A220 220 0 0 1 220 0Z" />
-      <path fill={oneInk ? "currentColor" : "#fdc700"} d="M510 580L411.01 705.99A14 14 0 0 1 388.99 705.99L290 580Z" />
+    <svg viewBox={`${edge} ${edge} ${size} ${size}`} className={className} fill="none" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-slot="logo">
+      <path className="stroke-highlight" d="M12 12v8m-4-4 4 4 4-4" />
+      <path stroke="currentColor" d="M4 20V4l8 8 8-8v16" />
     </svg>
   )
 }

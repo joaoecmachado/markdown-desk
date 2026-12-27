@@ -40,7 +40,7 @@ export function TopBar() {
   return (
     <header className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
-        <Logo oneInk className="ml-1 w-5 shrink-0 max-[720px]:hidden" />
+        <Logo line={2} className="ml-1 w-5 shrink-0 max-[720px]:hidden" />
         {(dir || cur) && (
           <Tip label={t(dir ? "Close folder" : "Home screen")}>
             <Button variant="ghost" size="icon-sm" aria-label={t(dir ? "Close folder" : "Home screen")} onClick={closeFolder}>
@@ -146,7 +146,7 @@ export function TopBar() {
           </DropdownMenuContent>
         </DropdownMenu>
         {!home && (
-          <Button size="sm" disabled={!dirty} title={`${t("Save")} (${mod}S)`} onClick={() => saveFile()}>
+          <Button size="sm" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!dirty} title={`${t("Save")} (${mod}S)`} onClick={() => saveFile()}>
             {t("Save")}
           </Button>
         )}

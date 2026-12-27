@@ -154,7 +154,7 @@ function Row({ path, current, icon, isNew, onOpen, children }: {
             onClick={onOpen}
             className={cn(
               "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
-              current && "bg-accent font-medium text-accent-foreground"
+              current && "bg-highlight/20 font-medium hover:bg-highlight/20"
             )}
           >
             {icon}
