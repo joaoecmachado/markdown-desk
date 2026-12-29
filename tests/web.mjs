@@ -591,6 +591,28 @@ try {
     await row("fresh.md").click()
     await title("fresh.md - Markdown Desk")
   })
+  await step("in a narrow window the buttons move into one menu", async () => {
+    await page.setViewportSize({ width: 800, height: 800 })
+    const names = () => page.locator("header button").evaluateAll((all) => all.map((b) => b.ariaLabel ?? b.textContent))
+    await until("merged", async () => (await names()).join() === "Close folder,Files,Source,Preview,More,Save")
+    const closed = () => until("menu closed", async () => (await page.getByRole("menu").count()) === 0)
+    const more = async (role, name) => { await page.getByRole("button", { name: "More" }).click(); await page.getByRole(role, { name }).click() }
+    for (const on of [false, true]) {
+      await more("menuitemcheckbox", /^Wrap long lines/)
+      await closed()
+      assert.equal(await content().evaluate((e) => e.classList.contains("cm-lineWrapping")), on)
+    }
+    await more("menuitem", "Help and feedback")
+    await page.getByRole("menuitem", { name: "Report a bug" }).waitFor()
+    await page.keyboard.press("Escape")
+    await closed()
+    await more("menuitem", /^Quick open/)
+    await page.getByRole("dialog").waitFor()
+    await page.keyboard.press("Escape")
+    await page.getByRole("dialog").waitFor({ state: "detached" })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.getByRole("button", { name: "Settings" }).waitFor()
+  })
   await step("leaving with unsaved edits asks first", async () => {
     await content().click()
     await page.keyboard.type("z")
@@ -615,15 +637,20 @@ try {
     assert.equal(await button.count(), 0)
     const stored = () => page.evaluate(() => caches.keys())
     const before = await stored()
+    const check = () => page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => false, () => false))
     mixed = 1
-    await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => true, () => true))
-    await until("a mixed update is refused", async () => mixed > 1 && (await page.evaluate(() => navigator.serviceWorker.ready.then((r) => !r.installing && !r.waiting))))
+    // Once, on Windows, a single request had no effect within 5 seconds, so it asks until the new page is loaded.
+    await until("the update is tried", async () => mixed > 1 || (await check()))
+    await until("a mixed update is refused", async () => {
+      const left = await page.evaluate(() => navigator.serviceWorker.ready.then((r) => (r.installing ?? r.waiting)?.state))
+      if (left) throw new Error(`the worker is ${left}`)
+      return true
+    })
     assert.deepEqual(await stored(), before)
     assert.equal(await button.count(), 0)
     mixed = 0
     newer = true
-    await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => true))
-    await button.waitFor()
+    await until("the button", async () => (await button.count()) || (await check()))
     assert.equal(await isNew(), false)
     await content().click()
     await page.keyboard.type("y")

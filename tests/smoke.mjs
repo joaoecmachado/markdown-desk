@@ -71,7 +71,7 @@ try {
   await step("the top bar is the title bar, with the menus behind a button", async () => {
     if (process.platform === "darwin") return
     const setSize = (w) => app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 700), w)
-    for (const [w, rows] of [[1280, 1], [900, 2], [660, 2]]) {
+    for (const [w, rows] of [[1280, 1], [900, 1], [760, 1], [660, 2]]) {
       await setSize(w)
       await until(`${rows} row(s) at ${w}`, () => page.evaluate(([w, rows]) => Math.abs(innerWidth - w) < 40 && (document.querySelector("header").offsetHeight > 70) === (rows === 2), [w, rows]))
       const covered = await page.evaluate(() => {
@@ -336,7 +336,7 @@ try {
     await page.mouse.move(box.x + 60, 300, { steps: 4 })
     await page.mouse.up()
     await until("files width kept", async () => Math.abs((await width("files")) - 310) < 6)
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1000, 700))
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1050, 700))
     await until("window resized", () => page.evaluate(() => innerWidth < 1100))
     await until("same width after a window resize", async () => Math.abs((await width("files")) - 310) < 6)
     await menu("toggle-source")

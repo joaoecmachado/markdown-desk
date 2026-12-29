@@ -144,8 +144,8 @@ header[data-title-bar] {
 }
 header[data-title-bar] button, [role="dialog"], [role="menu"] { -webkit-app-region: no-drag; }
 header[data-title-bar] [data-slot="actions"] { padding-right: var(--window-buttons); }
-/* Too narrow for one row: the menu and the file's name stay beside the window buttons, the rest goes below. */
-@media (max-width: 1000px) {
+/* Really narrow: the menu and the file's name stay beside the window buttons, the rest goes below. */
+@media (max-width: 740px) {
   header[data-title-bar]:has([data-slot="toggle-group"]) {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: 3rem 2.5rem;

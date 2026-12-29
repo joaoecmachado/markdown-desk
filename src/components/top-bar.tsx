@@ -1,41 +1,38 @@
-import { Bug, CircleHelp, FilePenLine, House, Languages, Lightbulb, Monitor, Moon, Search, Settings, Sparkles, Sun, WrapText } from "lucide-react"
+import { useSyncExternalStore } from "react"
+import { CircleHelp, FilePenLine, House, Search, Settings, WrapText } from "lucide-react"
 import { AppMenu } from "@/components/app-menu"
 import { DocumentMenu } from "@/components/document-menu"
 import { Logo } from "@/components/logo"
+import { HelpItems, SettingItems } from "@/components/setting-items"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { WindowButtons } from "@/components/window-buttons"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { LANGUAGES, t, type LanguageMode } from "@/lib/i18n"
-import { appVersion, links } from "@/lib/links"
-import type { ThemeMode } from "@/mdDesk"
+import { t } from "@/lib/i18n"
 import {
-  closeFolder, COLUMNS, desk, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setLanguage, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+  closeFolder, COLUMNS, desk, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, toggleColumn, toggleWrap, useDesk, type Column,
 } from "@/store"
 
 const NAMES = { files: "Files", source: "Source", preview: "Preview" } as const satisfies Record<Column, string>
 const COLUMN = { files: "Files column", source: "Source column", preview: "Preview column" } as const satisfies Record<Column, string>
 
+const narrowWindow = matchMedia("(max-width: 1000px)")
+const onNarrow = (fn: () => void) => {
+  narrowWindow.addEventListener("change", fn)
+  return () => narrowWindow.removeEventListener("change", fn)
+}
+
 export function TopBar() {
+  const narrow = useSyncExternalStore(onNarrow, () => narrowWindow.matches)
   const cur = useDesk((s) => s.cur)
   const dir = useDesk((s) => s.dir)
   const dirty = useDesk((s) => isDirty(docOf(s)))
   const hidden = useDesk((s) => s.layout.hidden)
   const wrap = useDesk((s) => s.wrap)
-  const theme = useDesk((s) => s.theme)
-  const language = useDesk((s) => s.language)
   const home = !dir && !cur // nothing is open, so only what works without a file is shown
+  const merged = narrow && !home // the buttons don't all fit beside the column switch, so most are entries of the ⋮ menu
   const shown = COLUMNS.filter((c) => !hidden.includes(c))
 
   // The column switch is in the middle of the window, and moves left only when the buttons need the room.
@@ -43,7 +40,7 @@ export function TopBar() {
     <header data-title-bar={desk.window ? "" : undefined} className="relative grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
         {desk.getMenu && <AppMenu />}
-        <Logo line={2} className="ml-1 w-5 shrink-0 max-[720px]:hidden" />
+        <Logo line={2} className="ml-1 w-5 shrink-0 max-[800px]:hidden" />
         {(dir || cur) && (
           <Tip label={t(dir ? "Close folder" : "Home screen")}>
             <Button variant="ghost" size="icon-sm" aria-label={t(dir ? "Close folder" : "Home screen")} onClick={closeFolder}>
@@ -78,7 +75,7 @@ export function TopBar() {
         </ToggleGroup>
       )}
       <div data-slot="actions" className="flex items-center justify-end gap-1">
-        {!home && (
+        {!home && !merged && (
           <>
             <Tip label={t("New blank file")}>
               <Button variant="ghost" size="icon-sm" aria-label={t("New blank file")} onClick={newBlank}>
@@ -92,16 +89,16 @@ export function TopBar() {
             </Tip>
             <Tip label={t("Wrap long lines")} keys={mac ? "⌥Z" : "Alt+Z"}>
               {/* The span keeps the tooltip's data-state off the toggle, which uses the same attribute for on and off. */}
-              <span className="max-[720px]:hidden">
+              <span>
                 <Toggle size="sm" aria-label={t("Wrap long lines")} pressed={wrap} onPressedChange={toggleWrap}>
                   <WrapText />
                 </Toggle>
               </span>
             </Tip>
-            <DocumentMenu />
           </>
         )}
-        <DropdownMenu>
+        {!home && <DocumentMenu merged={merged} />}
+        {!merged && <><DropdownMenu>
           <Tip label={t("Settings")}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={t("Settings")}>
@@ -110,20 +107,7 @@ export function TopBar() {
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Theme")}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
-              <DropdownMenuRadioItem value="system"><Monitor /> {t("System")}</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="light"><Sun /> {t("Light")}</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="dark"><Moon /> {t("Dark")}</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Language")}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={language} onValueChange={(v) => setLanguage(v as LanguageMode)}>
-              <DropdownMenuRadioItem value="system"><Languages /> {t("System")}</DropdownMenuRadioItem>
-              {Object.entries(LANGUAGES).map(([code, name]) => (
-                <DropdownMenuRadioItem key={code} value={code} lang={code} className="pl-14">{name}</DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            <SettingItems />
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
@@ -135,19 +119,9 @@ export function TopBar() {
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <a href={links["whats-new"]} target="_blank" rel="noopener"><Sparkles /> {t("What's new")}</a>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <a href={links["report-bug"]} target="_blank" rel="noopener"><Bug /> {t("Report a bug")}</a>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <a href={links["suggest-idea"]} target="_blank" rel="noopener"><Lightbulb /> {t("Suggest an idea")}</a>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("Version {version}", { version: appVersion })}</DropdownMenuLabel>
+            <HelpItems />
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu></>}
         {!home && (
           <Button size="sm" className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!dirty} title={`${t("Save")} (${mod}S)`} onClick={() => saveFile()}>
             {t("Save")}

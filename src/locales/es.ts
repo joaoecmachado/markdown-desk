@@ -120,6 +120,7 @@ export const es = {
   Restore: "Restaurar",
   Maximise: "Maximizar",
   Minimise: "Minimizar",
+  More: "Más",
   Menu: "Menú",
   "Settings": "Ajustes",
   "Show in folder": "Mostrar en la carpeta",

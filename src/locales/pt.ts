@@ -122,6 +122,7 @@ export const pt: Record<Text, string> = {
   Restore: "Restaurar",
   Maximise: "Maximizar",
   Minimise: "Minimizar",
+  More: "Mais",
   Menu: "Menu",
   "Settings": "Definições",
   "Show in folder": "Mostrar na pasta",
