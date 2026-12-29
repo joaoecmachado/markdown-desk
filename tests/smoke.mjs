@@ -88,12 +88,38 @@ try {
       assert.deepEqual(covered, [], `under the window buttons at ${w}`)
     }
     await setSize(1280)
-    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu().popup = (o) => { global.popup = [o.x, o.y] } })
+    const choose = async (menu, entry) => {
+      await page.getByRole("menuitem", { name: menu, exact: true }).click()
+      await page.getByRole("menuitem", { name: entry }).click()
+      await page.getByRole("menu").first().waitFor({ state: "detached" })
+    }
     await page.getByRole("button", { name: "Menu", exact: true }).click()
-    await until("menu", () => app.evaluate(() => global.popup?.[0] > 0 && global.popup[1] > 20))
-    await app.evaluate(() => { global.popup = null })
+    assert.deepEqual(await page.getByRole("menuitem").allInnerTexts(), ["File", "Edit", "View", "Help"])
+    await choose("File", /^Quick Open… Ctrl\+P$/)
+    await page.getByRole("dialog").waitFor()
+    await page.keyboard.press("Escape")
+    await page.getByRole("dialog").waitFor({ state: "detached" })
+    // Edit entries work on the text that had the focus before the menu opened.
+    await content().click()
+    await page.keyboard.press("Control+End")
+    await page.keyboard.type("typed")
+    await title("● a.md - Markdown Desk")
     await page.keyboard.press("F10")
-    await until("menu by key", () => app.evaluate(() => !!global.popup))
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).hover()
+    await page.getByRole("menuitem", { name: /^Redo Ctrl\+(Shift\+Z|Y)$/ }).waitFor()
+    await choose("Edit", /^Undo/)
+    await title("a.md - Markdown Desk")
+    assert.ok(await content().evaluate((e) => e === document.activeElement), "the focus is back in the source")
+    await page.evaluate(() => window.mdDesk.setTheme("dark"))
+    await page.getByRole("button", { name: "Menu", exact: true }).click()
+    await until("dark menu", () => page.getByRole("menu").evaluate((e) => {
+      const x = document.createElement("canvas").getContext("2d")
+      x.fillStyle = getComputedStyle(e).backgroundColor
+      x.fillRect(0, 0, 1, 1)
+      return x.getImageData(0, 0, 1, 1).data[0] < 60
+    }))
+    await page.keyboard.press("Escape")
+    await page.evaluate(() => window.mdDesk.setTheme("system"))
     // Shortcuts belong to the menus and must work without a menu bar.
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows()[0]

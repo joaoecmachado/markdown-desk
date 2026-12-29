@@ -3,6 +3,17 @@ import type { LanguageMode } from "@/lib/i18n"
 
 export type ThemeMode = "system" | "light" | "dark"
 
+export interface MenuEntry {
+  id: string
+  type: string
+  label: string
+  enabled: boolean
+  checked: boolean
+  /** The shortcut as shown, or empty. */
+  keys: string
+  submenu?: MenuEntry[]
+}
+
 export interface MdDesk {
   platform: string
   fs: {
@@ -26,8 +37,9 @@ export interface MdDesk {
   savePdf?(name: string, from?: string): Promise<string | null>
   reveal(path: string): Promise<void>
   initialPath(): Promise<string | null>
-  /** Windows and Linux desktop only, where the top bar is also the window's title bar: opens the menus at this place in the page. */
-  showMenu?(x: number, y: number): Promise<void>
+  /** Windows and Linux desktop only, where the top bar is also the window's title bar and the page draws the menus. */
+  getMenu?(): Promise<MenuEntry[]>
+  runMenu?(id: string): Promise<void>
   getTheme(): Promise<ThemeMode>
   /** mode is what the person chose; system lists the computer's languages, best first. */
   getLanguage(): Promise<{ mode: LanguageMode; system: string[] }>

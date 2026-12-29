@@ -32,7 +32,7 @@ contextBridge.exposeInMainWorld('mdDesk', {
   reveal: call('reveal'),
   initialPath: call('initialPath'),
   // macOS shows the menus at the top of the screen.
-  ...(process.platform !== 'darwin' && { showMenu: call('showMenu') }),
+  ...(process.platform !== 'darwin' && { getMenu: call('getMenu'), runMenu: call('runMenu') }),
   getTheme: call('getTheme'),
   setTheme: call('setTheme'),
   getLanguage: call('getLanguage'),

@@ -203,6 +203,17 @@ function buildMenu() {
   ]));
 }
 
+/** The menus as data for the page. The Window menu is left out: its entries are the window buttons. */
+const menuEntries = (items, parent = '') => items.flatMap((item, i) => (!item.visible || item.role?.toLowerCase() === 'windowmenu' ? [] : [{
+  id: `${parent}${i}`,
+  type: item.type,
+  label: item.label.replace(/&(.)/g, '$1'),
+  enabled: item.enabled,
+  checked: item.checked,
+  keys: String(item.accelerator ?? item.getDefaultRoleAccelerator?.() ?? '').replace(/CmdOrCtrl|CommandOrControl|Control/, 'Ctrl').replace('Shift+Ctrl', 'Ctrl+Shift').replace(/Plus$/, '+'),
+  submenu: item.submenu ? menuEntries(item.submenu.items, `${parent}${i}.`) : undefined,
+}]));
+
 /* ---------- Bridge: named operations only ---------- */
 // Failures travel as data, so the page sees "ENOENT: ..." and not Electron's wrapper text.
 function handle(channel, fn) {
@@ -294,10 +305,13 @@ function registerBridge() {
     if (!THEMES.includes(mode)) throw new Error('EINVAL: unknown theme');
     nativeTheme.themeSource = mode; settings.theme = mode; saveSettings();
   });
-  handle('showMenu', async (x, y) => {
-    if (![x, y].every(Number.isFinite)) throw new Error('EINVAL: not a place in the window');
-    const zoom = win.webContents.getZoomFactor();
-    Menu.getApplicationMenu().popup({ window: win, x: Math.round(x * zoom), y: Math.round(y * zoom) });
+  // The page draws the menus itself, in its own colours. An entry's id is its place in them, such as "0.3".
+  handle('getMenu', async () => menuEntries(Menu.getApplicationMenu().items));
+  handle('runMenu', async (id) => {
+    let items = Menu.getApplicationMenu().items, item;
+    for (const i of text(id, 'menu entry').split('.')) { item = items?.[i]; items = item?.submenu?.items; }
+    if (!item || item.submenu || !item.enabled) throw new Error('EINVAL: unknown menu entry');
+    item.click({}, win, win.webContents);
   });
   handle('getLanguage', async () => ({ mode: languageMode(), system: app.getPreferredSystemLanguages() }));
   handle('setLanguage', async (mode) => {

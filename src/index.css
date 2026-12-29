@@ -143,7 +143,7 @@ header[data-title-bar] {
   --window-buttons: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
   height: max(3rem, calc(env(titlebar-area-height, 0px) + 1px));
 }
-header[data-title-bar] button, [role="dialog"] { -webkit-app-region: no-drag; }
+header[data-title-bar] button, [role="dialog"], [role="menu"] { -webkit-app-region: no-drag; }
 header[data-title-bar] [data-slot="actions"] { padding-right: var(--window-buttons); }
 /* Too narrow for one row: the menu and the file's name stay beside the window buttons, the rest goes below. */
 @media (max-width: 1000px) {
