@@ -134,3 +134,26 @@
     --primary: oklch(0.205 0 0);
   }
 }
+
+/* Windows and Linux desktop: the top bar is the window's title bar. Dragging it moves the window, and the system draws the
+   window buttons over its right end. The web version has its own rules in src/web/title-bar.css. */
+header[data-title-bar] {
+  -webkit-app-region: drag;
+  user-select: none;
+  --window-buttons: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  height: max(3rem, calc(env(titlebar-area-height, 0px) + 1px));
+}
+header[data-title-bar] button, [role="dialog"] { -webkit-app-region: no-drag; }
+header[data-title-bar] [data-slot="actions"] { padding-right: var(--window-buttons); }
+/* Too narrow for one row: the menu and the file's name stay beside the window buttons, the rest goes below. */
+@media (max-width: 1000px) {
+  header[data-title-bar]:has([data-slot="toggle-group"]) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: max(3rem, calc(env(titlebar-area-height, 0px) + 1px)) 2.5rem;
+    row-gap: 0;
+    height: auto;
+    padding-bottom: 0.25rem;
+  }
+  header[data-title-bar]:has([data-slot="toggle-group"]) > :first-child { grid-column: 1 / -1; padding-right: var(--window-buttons); }
+  header[data-title-bar]:has([data-slot="toggle-group"]) [data-slot="actions"] { padding-right: 0; }
+}

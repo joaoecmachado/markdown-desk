@@ -66,6 +66,7 @@ On macOS, use Cmd in place of Ctrl.
 | F3, Shift+F3 | Next, previous match |
 | Ctrl+G | Go to a heading |
 | Ctrl+B, Ctrl+I, Ctrl+K | Bold, italic, link |
+| F10 | Open the menus (Windows and Linux desktop) |
 | Alt+Z | Wrap long lines |
 | Tab, Shift+Tab | Indent, outdent |
 | Arrow keys on a divider | Resize; double-click resets |

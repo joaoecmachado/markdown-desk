@@ -68,6 +68,42 @@ try {
     const prefs = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences())
     assert.ok(prefs.contextIsolation && prefs.sandbox && !prefs.nodeIntegration)
   })
+  await step("the top bar is the title bar, with the menus behind a button", async () => {
+    if (process.platform === "darwin") return
+    const setSize = (w) => app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 700), w)
+    for (const [w, rows] of [[1280, 1], [900, 2], [660, 2]]) {
+      await setSize(w)
+      await until(`${rows} row(s) at ${w}`, () => page.evaluate(([w, rows]) => Math.abs(innerWidth - w) < 40 && (document.querySelector("header").offsetHeight > 70) === (rows === 2), [w, rows]))
+      const covered = await page.evaluate(() => {
+        const at = document.body.appendChild(document.createElement("div"))
+        at.style.cssText = "position:fixed;left:env(titlebar-area-width,-1px);height:env(titlebar-area-height,-1px)"
+        const left = parseFloat(getComputedStyle(at).left), height = parseFloat(getComputedStyle(at).height)
+        at.remove()
+        if (!(left > 0 && height > 0)) return ["no room for the window buttons"]
+        return [...document.querySelectorAll("header button")].filter((b) => {
+          const r = b.getBoundingClientRect()
+          return r.width && r.right > left && r.top < height
+        }).map((b) => b.textContent || b.ariaLabel)
+      })
+      assert.deepEqual(covered, [], `under the window buttons at ${w}`)
+    }
+    await setSize(1280)
+    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu().popup = (o) => { global.popup = [o.x, o.y] } })
+    await page.getByRole("button", { name: "Menu", exact: true }).click()
+    await until("menu", () => app.evaluate(() => global.popup?.[0] > 0 && global.popup[1] > 20))
+    await app.evaluate(() => { global.popup = null })
+    await page.keyboard.press("F10")
+    await until("menu by key", () => app.evaluate(() => !!global.popup))
+    // Shortcuts belong to the menus and must work without a menu bar.
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows()[0]
+      w.focus()
+      for (const type of ["keyDown", "keyUp"]) w.webContents.sendInputEvent({ type, keyCode: "P", modifiers: ["control"] })
+    })
+    await page.getByRole("dialog").waitFor()
+    await page.keyboard.press("Escape")
+    await page.getByRole("dialog").waitFor({ state: "detached" })
+  })
   await step("preview renders and is sanitized", async () => {
     const md = page.locator("article")
     await md.locator("h1#hello").waitFor()

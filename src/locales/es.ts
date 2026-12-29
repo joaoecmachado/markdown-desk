@@ -117,6 +117,7 @@ export const es = {
   "Saving again will replace those changes.": "Si vuelves a guardar, se reemplazarán esos cambios.",
   "Saving asks for a folder, because its pictures are saved there too.": "Al guardar se pide una carpeta, porque sus imágenes también se guardan en ella.",
   "Saving asks for a new place.": "Al guardar se pide un sitio nuevo.",
+  Menu: "Menú",
   "Settings": "Ajustes",
   "Show in folder": "Mostrar en la carpeta",
   "Show its folder": "Mostrar su carpeta",

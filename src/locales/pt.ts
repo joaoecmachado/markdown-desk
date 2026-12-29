@@ -119,6 +119,7 @@ export const pt: Record<Text, string> = {
   "Saving again will replace those changes.": "Se guardar de novo, essas alterações serão substituídas.",
   "Saving asks for a folder, because its pictures are saved there too.": "Ao guardar é pedida uma pasta, porque as imagens também são guardadas nela.",
   "Saving asks for a new place.": "Ao guardar é pedido um novo local.",
+  Menu: "Menu",
   "Settings": "Definições",
   "Show in folder": "Mostrar na pasta",
   "Show its folder": "Mostrar a pasta",

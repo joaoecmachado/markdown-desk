@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('mdDesk', {
   savePdf: call('savePdf'),
   reveal: call('reveal'),
   initialPath: call('initialPath'),
+  // macOS shows the menus at the top of the screen.
+  ...(process.platform !== 'darwin' && { showMenu: call('showMenu') }),
   getTheme: call('getTheme'),
   setTheme: call('setTheme'),
   getLanguage: call('getLanguage'),

@@ -17,6 +17,10 @@ const IMPORT = ['docx', 'pdf', 'txt'];
 const IMAGES = ['png', 'jpg', 'gif', 'webp'];
 const THEMES = ['system', 'light', 'dark'];
 
+// On Windows and Linux the page's top bar is the title bar, and the menus open from a button in it. macOS keeps its own.
+const OWN_TITLE_BAR = process.platform !== 'darwin';
+const TITLE_BAR_HEIGHT = 47; // the top bar without its bottom line
+
 let win = null;
 let dirtyCount = 0;
 let closing = false;
@@ -63,6 +67,9 @@ function openPath(p) {
 }
 
 /* ---------- Window ---------- */
+const ground = () => (nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff');
+/** The strip with the minimise, maximise and close buttons, in the page's colours. */
+const windowButtons = () => ({ color: ground(), symbolColor: nativeTheme.shouldUseDarkColors ? '#fafafa' : '#0a0a0a', height: TITLE_BAR_HEIGHT });
 function createWindow() {
   pageReady = false; dirtyCount = 0; closing = false;
   win = new BrowserWindow({
@@ -72,7 +79,8 @@ function createWindow() {
     show: false,
     title: 'Markdown Desk',
     icon: process.platform === 'linux' && !app.isPackaged ? path.join(__dirname, 'build', 'icon.png') : undefined,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
+    backgroundColor: ground(),
+    ...(OWN_TITLE_BAR && { titleBarStyle: 'hidden', titleBarOverlay: windowButtons() }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -286,6 +294,11 @@ function registerBridge() {
     if (!THEMES.includes(mode)) throw new Error('EINVAL: unknown theme');
     nativeTheme.themeSource = mode; settings.theme = mode; saveSettings();
   });
+  handle('showMenu', async (x, y) => {
+    if (![x, y].every(Number.isFinite)) throw new Error('EINVAL: not a place in the window');
+    const zoom = win.webContents.getZoomFactor();
+    Menu.getApplicationMenu().popup({ window: win, x: Math.round(x * zoom), y: Math.round(y * zoom) });
+  });
   handle('getLanguage', async () => ({ mode: languageMode(), system: app.getPreferredSystemLanguages() }));
   handle('setLanguage', async (mode) => {
     if (mode !== 'system' && !(mode in LANGUAGES)) throw new Error('EINVAL: unknown language');
@@ -318,6 +331,7 @@ else {
     if (process.platform !== 'darwin') session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.webRequest.onBeforeRequest((r, done) => done({ cancel: /^file:/i.test(r.url) && !ownFile(r.url) }));
     registerBridge(); buildMenu(); createWindow();
+    if (OWN_TITLE_BAR) nativeTheme.on('updated', () => win?.setTitleBarOverlay(windowButtons()));
     app.on('activate', () => { if (!win) createWindow(); });
   });
 }

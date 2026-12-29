@@ -1,4 +1,5 @@
-import { Bug, CircleHelp, FilePenLine, House, Languages, Lightbulb, Monitor, Moon, Search, Settings, Sparkles, Sun, WrapText } from "lucide-react"
+import { useEffect, useRef } from "react"
+import { Bug, CircleHelp, FilePenLine, House, Languages, Lightbulb, Menu, Monitor, Moon, Search, Settings, Sparkles, Sun, WrapText } from "lucide-react"
 import { DocumentMenu } from "@/components/document-menu"
 import { Logo } from "@/components/logo"
 import { Tip } from "@/components/tip"
@@ -19,11 +20,36 @@ import { LANGUAGES, t, type LanguageMode } from "@/lib/i18n"
 import { appVersion, links } from "@/lib/links"
 import type { ThemeMode } from "@/mdDesk"
 import {
-  closeFolder, COLUMNS, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setLanguage, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
+  closeFolder, COLUMNS, desk, docOf, isDirty, mac, mod, newBlank, paths, saveFile, setDialog, setLanguage, setTheme, toggleColumn, toggleWrap, useDesk, type Column,
 } from "@/store"
 
 const NAMES = { files: "Files", source: "Source", preview: "Preview" } as const satisfies Record<Column, string>
 const COLUMN = { files: "Files column", source: "Source column", preview: "Preview column" } as const satisfies Record<Column, string>
+
+/** Opens File, Edit, View and the other menus, which have no bar of their own because the top bar is the title bar. */
+function MenuButton() {
+  const button = useRef<HTMLButtonElement>(null)
+  const open = () => {
+    const at = button.current!.getBoundingClientRect()
+    desk.showMenu?.(at.left, at.bottom + 4)
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "F10" || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return
+      e.preventDefault()
+      open()
+    }
+    window.addEventListener("keydown", key)
+    return () => window.removeEventListener("keydown", key)
+  }, [])
+  return (
+    <Tip label={t("Menu")} keys="F10">
+      <Button ref={button} variant="ghost" size="icon-sm" aria-label={t("Menu")} aria-haspopup="menu" onClick={open}>
+        <Menu />
+      </Button>
+    </Tip>
+  )
+}
 
 export function TopBar() {
   const cur = useDesk((s) => s.cur)
@@ -38,8 +64,9 @@ export function TopBar() {
 
   // The column switch is in the middle of the window, and moves left only when the buttons need the room.
   return (
-    <header className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
+    <header data-title-bar={desk.showMenu ? "" : undefined} className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
+        {desk.showMenu && <MenuButton />}
         <Logo line={2} className="ml-1 w-5 shrink-0 max-[720px]:hidden" />
         {(dir || cur) && (
           <Tip label={t(dir ? "Close folder" : "Home screen")}>
