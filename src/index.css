@@ -135,13 +135,12 @@
   }
 }
 
-/* Windows and Linux desktop: the top bar is the window's title bar. Dragging it moves the window, and the system draws the
-   window buttons over its right end. The web version has its own rules in src/web/title-bar.css. */
+/* Windows and Linux desktop: the top bar is the window's title bar, with its own window buttons at the right end. Dragging it
+   moves the window. The web version has its own rules in src/web/title-bar.css. */
 header[data-title-bar] {
   -webkit-app-region: drag;
   user-select: none;
-  --window-buttons: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
-  height: max(3rem, calc(env(titlebar-area-height, 0px) + 1px));
+  --window-buttons: 7.5rem; /* three buttons and a gap */
 }
 header[data-title-bar] button, [role="dialog"], [role="menu"] { -webkit-app-region: no-drag; }
 header[data-title-bar] [data-slot="actions"] { padding-right: var(--window-buttons); }
@@ -149,7 +148,7 @@ header[data-title-bar] [data-slot="actions"] { padding-right: var(--window-butto
 @media (max-width: 1000px) {
   header[data-title-bar]:has([data-slot="toggle-group"]) {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: max(3rem, calc(env(titlebar-area-height, 0px) + 1px)) 2.5rem;
+    grid-template-rows: 3rem 2.5rem;
     row-gap: 0;
     height: auto;
     padding-bottom: 0.25rem;

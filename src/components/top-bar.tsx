@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { WindowButtons } from "@/components/window-buttons"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { LANGUAGES, t, type LanguageMode } from "@/lib/i18n"
@@ -39,7 +40,7 @@ export function TopBar() {
 
   // The column switch is in the middle of the window, and moves left only when the buttons need the room.
   return (
-    <header data-title-bar={desk.getMenu ? "" : undefined} className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
+    <header data-title-bar={desk.window ? "" : undefined} className="relative grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
         {desk.getMenu && <AppMenu />}
         <Logo line={2} className="ml-1 w-5 shrink-0 max-[720px]:hidden" />
@@ -153,6 +154,7 @@ export function TopBar() {
           </Button>
         )}
       </div>
+      {desk.window && <WindowButtons win={desk.window} />}
     </header>
   )
 }

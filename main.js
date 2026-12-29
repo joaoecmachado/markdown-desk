@@ -17,9 +17,8 @@ const IMPORT = ['docx', 'pdf', 'txt'];
 const IMAGES = ['png', 'jpg', 'gif', 'webp'];
 const THEMES = ['system', 'light', 'dark'];
 
-// On Windows and Linux the page's top bar is the title bar, and the menus open from a button in it. macOS keeps its own.
+// On Windows and Linux the page's top bar is the title bar, with the menus and the window buttons in it. macOS keeps its own.
 const OWN_TITLE_BAR = process.platform !== 'darwin';
-const TITLE_BAR_HEIGHT = 47; // the top bar without its bottom line
 
 let win = null;
 let dirtyCount = 0;
@@ -67,9 +66,7 @@ function openPath(p) {
 }
 
 /* ---------- Window ---------- */
-const ground = () => (nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff');
-/** The strip with the minimise, maximise and close buttons, in the page's colours. */
-const windowButtons = () => ({ color: ground(), symbolColor: nativeTheme.shouldUseDarkColors ? '#fafafa' : '#0a0a0a', height: TITLE_BAR_HEIGHT });
+const fillsScreen = () => win.isMaximized() || win.isFullScreen();
 function createWindow() {
   pageReady = false; dirtyCount = 0; closing = false;
   win = new BrowserWindow({
@@ -79,8 +76,8 @@ function createWindow() {
     show: false,
     title: 'Markdown Desk',
     icon: process.platform === 'linux' && !app.isPackaged ? path.join(__dirname, 'build', 'icon.png') : undefined,
-    backgroundColor: ground(),
-    ...(OWN_TITLE_BAR && { titleBarStyle: 'hidden', titleBarOverlay: windowButtons() }),
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
+    ...(OWN_TITLE_BAR && { titleBarStyle: 'hidden' }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -90,6 +87,7 @@ function createWindow() {
     },
   });
   if (settings.maximized) win.maximize();
+  for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(event, () => win.webContents.send('maximized', fillsScreen()));
   win.once('ready-to-show', () => win.show());
 
   // The page never navigates and never opens windows; web links go to the default browser.
@@ -313,6 +311,14 @@ function registerBridge() {
     if (!item || item.submenu || !item.enabled) throw new Error('EINVAL: unknown menu entry');
     item.click({}, win, win.webContents);
   });
+  handle('window:isMaximized', async () => fillsScreen());
+  handle('window:minimize', async () => win.minimize());
+  handle('window:toggleMaximize', async () => {
+    if (win.isFullScreen()) win.setFullScreen(false);
+    else if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  });
+  handle('window:close', async () => win.close());
   handle('getLanguage', async () => ({ mode: languageMode(), system: app.getPreferredSystemLanguages() }));
   handle('setLanguage', async (mode) => {
     if (mode !== 'system' && !(mode in LANGUAGES)) throw new Error('EINVAL: unknown language');
@@ -345,7 +351,6 @@ else {
     if (process.platform !== 'darwin') session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.webRequest.onBeforeRequest((r, done) => done({ cancel: /^file:/i.test(r.url) && !ownFile(r.url) }));
     registerBridge(); buildMenu(); createWindow();
-    if (OWN_TITLE_BAR) nativeTheme.on('updated', () => win?.setTitleBarOverlay(windowButtons()));
     app.on('activate', () => { if (!win) createWindow(); });
   });
 }

@@ -75,19 +75,30 @@ try {
       await setSize(w)
       await until(`${rows} row(s) at ${w}`, () => page.evaluate(([w, rows]) => Math.abs(innerWidth - w) < 40 && (document.querySelector("header").offsetHeight > 70) === (rows === 2), [w, rows]))
       const covered = await page.evaluate(() => {
-        const at = document.body.appendChild(document.createElement("div"))
-        at.style.cssText = "position:fixed;left:env(titlebar-area-width,-1px);height:env(titlebar-area-height,-1px)"
-        const left = parseFloat(getComputedStyle(at).left), height = parseFloat(getComputedStyle(at).height)
-        at.remove()
-        if (!(left > 0 && height > 0)) return ["no room for the window buttons"]
+        const own = document.querySelector('[data-slot="window-buttons"]'), box = own.getBoundingClientRect()
+        if (box.right > innerWidth || own.querySelectorAll("button").length !== 3) return ["the window buttons are not all shown"]
         return [...document.querySelectorAll("header button")].filter((b) => {
           const r = b.getBoundingClientRect()
-          return r.width && r.right > left && r.top < height
+          return !own.contains(b) && r.width && r.right > box.left && r.top < box.bottom
         }).map((b) => b.textContent || b.ariaLabel)
       })
       assert.deepEqual(covered, [], `under the window buttons at ${w}`)
     }
     await setSize(1280)
+    // Without a window manager, as in the tests on Linux, windows can't be minimised or maximised, so the calls are recorded.
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows()[0]
+      global.asked = []
+      global.big = false
+      w.isMaximized = () => global.big
+      w.minimize = () => global.asked.push("minimize")
+      w.maximize = () => { global.asked.push("maximize"); global.big = true; w.emit("maximize") }
+      w.unmaximize = () => { global.asked.push("unmaximize"); global.big = false; w.emit("unmaximize") }
+    })
+    for (const name of ["Minimise", "Maximise", "Restore"]) await page.getByRole("button", { name, exact: true }).click()
+    await page.getByRole("button", { name: "Maximise", exact: true }).waitFor()
+    assert.deepEqual(await app.evaluate(() => global.asked), ["minimize", "maximize", "unmaximize"])
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; for (const k of ["isMaximized", "minimize", "maximize", "unmaximize"]) delete w[k] })
     const choose = async (menu, entry) => {
       await page.getByRole("menuitem", { name: menu, exact: true }).click()
       await page.getByRole("menuitem", { name: entry }).click()
@@ -434,7 +445,8 @@ try {
     const answer = (n) => app.evaluate(({ dialog }, n) => { global.asked = 0; dialog.showMessageBox = async () => { global.asked++; return { response: n } } }, n)
     const close = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
     await answer(2)
-    await close()
+    if (process.platform === "darwin") await close()
+    else await page.getByRole("button", { name: "Close", exact: true }).click()
     await until("asked", () => app.evaluate(() => global.asked === 1))
     assert.equal(await page.title(), "● fresh.md - Markdown Desk")
     await answer(0)

@@ -31,8 +31,18 @@ contextBridge.exposeInMainWorld('mdDesk', {
   savePdf: call('savePdf'),
   reveal: call('reveal'),
   initialPath: call('initialPath'),
-  // macOS shows the menus at the top of the screen.
-  ...(process.platform !== 'darwin' && { getMenu: call('getMenu'), runMenu: call('runMenu') }),
+  // macOS shows the menus at the top of the screen and draws its own window buttons.
+  ...(process.platform !== 'darwin' && {
+    getMenu: call('getMenu'),
+    runMenu: call('runMenu'),
+    window: {
+      isMaximized: call('window:isMaximized'),
+      onMaximized: listen('maximized'),
+      minimize: () => call('window:minimize')(),
+      toggleMaximize: () => call('window:toggleMaximize')(),
+      close: () => call('window:close')(),
+    },
+  }),
   getTheme: call('getTheme'),
   setTheme: call('setTheme'),
   getLanguage: call('getLanguage'),

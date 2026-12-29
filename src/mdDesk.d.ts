@@ -14,6 +14,16 @@ export interface MenuEntry {
   submenu?: MenuEntry[]
 }
 
+export interface WindowControls {
+  /** Whether the window fills the screen, maximised or in full screen. */
+  isMaximized(): Promise<boolean>
+  onMaximized(fn: (maximized: boolean) => void): () => void
+  minimize(): Promise<void>
+  toggleMaximize(): Promise<void>
+  /** Asks about unsaved files first. */
+  close(): Promise<void>
+}
+
 export interface MdDesk {
   platform: string
   fs: {
@@ -40,6 +50,7 @@ export interface MdDesk {
   /** Windows and Linux desktop only, where the top bar is also the window's title bar and the page draws the menus. */
   getMenu?(): Promise<MenuEntry[]>
   runMenu?(id: string): Promise<void>
+  window?: WindowControls
   getTheme(): Promise<ThemeMode>
   /** mode is what the person chose; system lists the computer's languages, best first. */
   getLanguage(): Promise<{ mode: LanguageMode; system: string[] }>
