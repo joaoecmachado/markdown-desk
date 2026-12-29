@@ -31,13 +31,13 @@ It differs from the desktop app in a few ways: New file is Alt+N, you can't go a
 
 Or download it from GitHub:
 
-| System | Download version 2.3.1 |
+| System | Download version 2.3.2 |
 | --- | --- |
-| Windows, installs the app | [Markdown-Desk-Setup-2.3.1.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.1/Markdown-Desk-Setup-2.3.1.exe) |
-| Windows, runs without installing | [Markdown-Desk-Portable-2.3.1.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.1/Markdown-Desk-Portable-2.3.1.exe) |
-| Linux | [Markdown.Desk-2.3.1.AppImage](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.1/Markdown.Desk-2.3.1.AppImage) |
-| Linux (Debian, Ubuntu) | [markdown-desk_2.3.1_amd64.deb](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.1/markdown-desk_2.3.1_amd64.deb) |
-| macOS (Apple silicon), not tested | [Markdown.Desk-2.3.1-arm64.dmg](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.1/Markdown.Desk-2.3.1-arm64.dmg) |
+| Windows, installs the app | [Markdown-Desk-Setup-2.3.2.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.2/Markdown-Desk-Setup-2.3.2.exe) |
+| Windows, runs without installing | [Markdown-Desk-Portable-2.3.2.exe](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.2/Markdown-Desk-Portable-2.3.2.exe) |
+| Linux | [Markdown.Desk-2.3.2.AppImage](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.2/Markdown.Desk-2.3.2.AppImage) |
+| Linux (Debian, Ubuntu) | [markdown-desk_2.3.2_amd64.deb](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.2/markdown-desk_2.3.2_amd64.deb) |
+| macOS (Apple silicon), not tested | [Markdown.Desk-2.3.2-arm64.dmg](https://github.com/joaoecmachado/markdown-desk/releases/download/v2.3.2/Markdown.Desk-2.3.2-arm64.dmg) |
 
 These files are also on the [release page](https://github.com/joaoecmachado/markdown-desk/releases/latest), under **Assets**. The "Source code" files there contain the code, not the app.
 
