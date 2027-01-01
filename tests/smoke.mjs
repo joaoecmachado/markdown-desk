@@ -73,7 +73,11 @@ try {
     const setSize = (w) => app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 700), w)
     for (const [w, rows] of [[1280, 1], [900, 1], [760, 1], [660, 2]]) {
       await setSize(w)
-      await until(`${rows} row(s) at ${w}`, () => page.evaluate(([w, rows]) => Math.abs(innerWidth - w) < 40 && (document.querySelector("header").offsetHeight > 70) === (rows === 2), [w, rows]))
+      await until(`${rows} row(s) at ${w}`, async () => {
+        const [inner, bar] = await page.evaluate(() => [innerWidth, document.querySelector("header").offsetHeight])
+        if (Math.abs(inner - w) < 40 && bar > 70 === (rows === 2)) return true
+        throw new Error(`the page is ${inner} wide and the bar ${bar} high`)
+      })
       const covered = await page.evaluate(() => {
         const own = document.querySelector('[data-slot="window-buttons"]'), box = own.getBoundingClientRect()
         if (box.right > innerWidth || own.querySelectorAll("button").length !== 3) return ["the window buttons are not all shown"]
