@@ -21,3 +21,16 @@
 <svg width="50" height="50"><rect width="50" height="50" mask="url(//attacker.invalid/s/mask.svg#p)"/></svg>
 
 <svg width="50" height="50"><rect width="50" height="50" clip-path="url(//attacker.invalid/s/clip-path.svg#p)"/></svg>
+
+```mermaid
+%%{init: {"imageLabels": true, "themeCSS": "@import url(//attacker.invalid/s/a.css); .node rect { fill: url(//attacker.invalid/s/css.svg#p) }"}}%%
+flowchart LR
+  A@{ img: "//attacker.invalid/s/node.png", label: "x" } --> B["<img src='//attacker.invalid/s/label.png'>"]
+  click B "file://attacker.invalid/s/note.md"
+```
+
+```mermaid
+flowchart LR
+  A --> B
+  style B fill:url(//attacker.invalid/s/style.svg#p)
+```

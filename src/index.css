@@ -49,6 +49,8 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
+    --in-light: none; /* for the two versions of a diagram in the preview */
+    --in-dark: block;
   }
 }
 
@@ -132,6 +134,8 @@
     --muted-foreground: oklch(0.556 0 0);
     --border: oklch(0.922 0 0);
     --primary: oklch(0.205 0 0);
+    --in-light: block;
+    --in-dark: none;
   }
 }
 

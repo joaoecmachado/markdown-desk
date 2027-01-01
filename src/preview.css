@@ -25,10 +25,13 @@ th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: left; v
 th { background: var(--muted); font-weight: 600; }
 [align="center"] { text-align: center; } [align="right"] { text-align: right; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+.diagram { margin: 0 0 1.1em; } .diagram img { margin: 0 auto; border-radius: 0; }
+.diagram .light { display: var(--in-light, block); } .diagram .dark { display: var(--in-dark, none); }
+p.problem { margin-top: -0.6em; font-size: 0.875em; color: var(--muted-foreground); }
 img { max-width: 100%; height: auto; border-radius: 4px; }
 ::selection { background: color-mix(in oklab, var(--foreground) 18%, transparent); }
 @media print {
   article { max-width: none; padding: 0; }
   pre, .tw { overflow: visible; } pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  h1, h2, h3, h4, h5, h6 { break-after: avoid; } img, tr, blockquote { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; } img, .diagram, tr, blockquote { break-inside: avoid; }
 }

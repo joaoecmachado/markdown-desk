@@ -3,6 +3,7 @@ import DOMPurify from "dompurify"
 import { marked } from "marked"
 import { toast } from "sonner"
 import css from "./preview.css?inline"
+import { diagram, type Diagram } from "@/lib/diagram"
 import { highlight, type Token } from "@/lib/highlight"
 import { t } from "@/lib/i18n"
 import { MD, slug, splitFrontMatter } from "@/lib/text"
@@ -72,6 +73,34 @@ function colour(code: HTMLElement) {
   }, () => {})
 }
 
+const diagrams = new Map<string, Diagram>()
+function showDiagram(pre: HTMLElement, d: Diagram) {
+  if ("error" in d) {
+    pre.after(Object.assign(document.createElement("p"), { className: "problem", textContent: t("Diagram not drawn: {why}", { why: d.error }) }))
+    return
+  }
+  const box = Object.assign(document.createElement("div"), { className: "diagram" })
+  for (const theme of ["light", "dark"] as const)
+    box.append(Object.assign(new Image(d.width, d.height), { className: theme, alt: t("Diagram"), src: d[theme] }))
+  pre.replaceWith(box)
+}
+/** A block that can't be drawn stays as code, with the reason below it. */
+function draw(code: HTMLElement) {
+  const pre = code.parentElement!
+  const text = code.textContent!
+  if (!text.trim()) return
+  const hit = diagrams.get(text)
+  if (hit) return showDiagram(pre, hit) // at once, so typing elsewhere doesn't make it flicker
+  return diagram(text).then(
+    (d) => {
+      if (diagrams.size > 100) diagrams.clear()
+      diagrams.set(text, d)
+      showDiagram(pre, d)
+    },
+    () => showDiagram(pre, { error: t("a part of the app couldn't be loaded") })
+  )
+}
+
 const images = new Map<string, { mtime: number; url: string }>()
 async function localImage(img: HTMLImageElement, dir: string) {
   const src = img.getAttribute("src") || ""
@@ -131,9 +160,11 @@ export const preview = {
       w.append(t)
     }
     for (const box of article.querySelectorAll("input[type=checkbox]")) box.closest("li")?.classList.add("task")
+    const blocks = [...article.querySelectorAll<HTMLElement>("pre > code")]
+    const pictures = [...article.querySelectorAll("img")]
     return Promise.all([
-      ...[...article.querySelectorAll<HTMLElement>("pre > code")].map(colour),
-      ...[...article.querySelectorAll("img")].map((img) => localImage(img, dir)),
+      ...blocks.map((code) => (/(?:^|\s)language-mermaid(?:\s|$)/i.test(code.className) ? draw(code) : colour(code))),
+      ...pictures.map((img) => localImage(img, dir)),
     ])
   },
   /** Styles and content, for paper. */

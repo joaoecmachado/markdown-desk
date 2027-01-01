@@ -32,7 +32,7 @@ src/store.ts        state (Zustand) and all file logic: open, save, drafts, disk
 src/editor.ts       the one CodeMirror 6 view, kept outside React so undo survives
 src/preview.ts      marked -> DOMPurify -> shadow root; links, images, headings
 src/print.ts        printing and PDF: a light copy of the preview in #print, shown only on paper
-src/lib/            path, text, formatting and heading helpers, drafts.ts (recovery), Shiki highlighting (tokens, never HTML)
+src/lib/            path, text, formatting and heading helpers, drafts.ts (recovery), Shiki highlighting (tokens, never HTML), Mermaid (pictures)
 src/components/     app UI; src/components/ui/ is stock shadcn/ui (new-york, neutral; primary is yellow)
 renderer/           build output, not committed
 ```
@@ -70,6 +70,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 - **Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. The page never touches Node or the file system directly; add a named operation to `preload.js` + `main.js` instead. Keep a strict CSP and no remote code.
 - **Offline:** nothing is fetched at run time, except remote images in a document. Chromium's spell-check download is turned off in `main.js`. Libraries and fonts are bundled.
 - **Preview is sanitized:** Markdown → HTML goes through DOMPurify (no `style`, forms, iframes; task-list checkboxes kept but disabled). Never render file content unsanitized.
+- **Diagrams are pictures:** `src/lib/diagram.ts` turns a `mermaid` block into an SVG that is only ever put in an `<img>`, where it can't run scripts or load anything. Never insert it into the page. It is drawn once for each theme; `--in-light` and `--in-dark` choose which one shows, and paper takes the light one.
 - **Don't damage files:** line endings are preserved (a CRLF file is saved as CRLF); the editor works on `\n` internally. Files that are not UTF-8 are refused, because saving would corrupt them. A save never silently replaces a version changed on disk.
 - **Unsaved work:** per-file drafts survive switching files; a dot marks dirty files; closing with dirty files shows Save all / Don't save / Cancel (native dialog in `main.js`). `src/lib/drafts.ts` also copies unsaved edits to IndexedDB within half a second. Each window owns its copies through a Web Lock, and a starting window only takes over those of windows that are gone. Saving, discarding and Don't save delete them.
 - **External changes:** on window focus the folder list refreshes; an open file changed on disk reloads if clean, or offers "Reload from disk" if dirty.
@@ -84,7 +85,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 1. Open folder (Ctrl+O), open file (Ctrl+Shift+O), command-line path, "Open with", second instance, drag-and-drop of a file or folder.
 2. Files column: filter box, folder path (breadcrumb; the pencil turns it into a field + Go), parent-folder button, refresh, new file (Ctrl+N, adds `.md`, refuses duplicates and illegal characters), subfolders navigable. A blank file (top bar, welcome screen, or Ctrl+N with no folder) starts without a name and asks for a place at the first save; until then it is listed under "Not saved yet". Close folder (Home button in the top bar, File menu) returns to the welcome screen, which lists files with unsaved edits; the next start then opens there too. The welcome screen also lists the last five folders and files (`src/components/recent.tsx`): a folder counts when it was opened as such, not when it was browsed to. An entry that no longer exists says so and leaves the list.
 3. Source: line numbers, Markdown highlighting, list continuation on Enter, Tab / Shift+Tab indent, wrap toggle (Alt+Z).
-4. Preview: GFM tables, task lists, fenced code, front matter shown as a block, heading anchors, `[x](other.md)` opens that file in the app, web links open in the default browser, local images via the bridge (8 MB cap), remote images allowed.
+4. Preview: GFM tables, task lists, fenced code, Mermaid diagrams (one that can't be drawn stays as code, with the reason), front matter shown as a block, heading anchors, `[x](other.md)` opens that file in the app, web links open in the default browser, local images via the bridge (8 MB cap), remote images allowed.
 5. Proportional scroll sync between source and preview.
 6. Save (Ctrl+S), Save all (Ctrl+Alt+S), status feedback, window title `● name - Markdown Desk` when dirty.
 7. Column widths, hidden columns, wrap setting, theme, last folder and file, and window size persist between runs.

@@ -372,6 +372,22 @@ try {
     assert.notEqual(await page.getByLabel("Filter files").evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)", "dark: classes follow too")
     assert.equal(await page.locator("meta[name=theme-color]").getAttribute("content"), "#0a0a0a", "the title bar follows")
   })
+  await step("Mermaid blocks are drawn in both themes, and a broken one stays as code", async () => {
+    await page.evaluate((t) => window.test.write("one/Notes/diagrams.md", t), "# D\n\n```mermaid\nflowchart TD\n  A[Start] --> B{Ready?}\n  B -->|Yes| C[Go]\n```\n\n```mermaid\nsequenceDiagram\n  Ann->>Bob: Hello\n```\n\n```mermaid\nflowchart TD\n  Oops -->\n```\n")
+    await page.getByRole("button", { name: "Refresh" }).first().click()
+    await page.getByRole("button", { name: "diagrams.md", exact: true }).click()
+    const shown = () => page.locator("article .diagram img").evaluateAll((all) => all.filter((i) => getComputedStyle(i).display !== "none").map((i) => (i.naturalWidth > 0 && i.clientHeight > 40 ? i.className : "broken")))
+    for (const [name, theme] of [["Light", "light"], ["Dark", "dark"]]) {
+      await page.getByRole("button", { name: "Settings" }).click()
+      await page.getByRole("menuitemradio", { name }).click()
+      await until(name, async () => (await shown()).join() === `${theme},${theme}`)
+      await page.getByRole("menu").waitFor({ state: "detached" })
+    }
+    assert.match(await page.locator("article p.problem").innerText(), /^Diagram not drawn: Error at line 2/)
+    assert.match(await page.locator("article pre").innerText(), /Oops/)
+    await page.getByRole("button", { name: "fresh.md", exact: true }).click()
+    await title("fresh.md - Markdown Desk")
+  })
   await step("a Word file becomes a new Markdown file, saved with its picture", async () => {
     const docx = [...readFileSync("tests/files/Bird report.docx")]
     await write("import/Bird report.docx", docx)

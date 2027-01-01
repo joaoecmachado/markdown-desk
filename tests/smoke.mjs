@@ -359,6 +359,21 @@ try {
       await until(name, () => page.evaluate((d) => matchMedia("(prefers-color-scheme: dark)").matches === d, dark))
     }
   })
+  await step("Mermaid blocks are drawn in both themes, and a broken one stays as code", async () => {
+    writeFileSync(file("d.md"), "# D\n\n```mermaid\nflowchart TD\n  A[Start] --> B{Ready?}\n  B -->|Yes| C[Go]\n```\n\n```mermaid\nsequenceDiagram\n  Ann->>Bob: Hello\n```\n\n```mermaid\nflowchart TD\n  Oops -->\n```\n")
+    await focusWindow()
+    await row("d.md").click()
+    await title("d.md - Markdown Desk")
+    const shown = () => page.locator("article .diagram img").evaluateAll((all) => all.filter((i) => getComputedStyle(i).display !== "none").map((i) => (i.naturalWidth > 0 && i.clientHeight > 40 ? i.className : "broken")))
+    for (const [name, theme] of [["Dark", "dark"], ["Light", "light"]]) {
+      await page.getByRole("button", { name: "Settings" }).click()
+      await page.getByRole("menuitemradio", { name }).click()
+      await until(name, async () => (await shown()).join() === `${theme},${theme}`)
+      await page.getByRole("menu").waitFor({ state: "detached" })
+    }
+    assert.match(await page.locator("article p.problem").innerText(), /^Diagram not drawn: Error at line 2/)
+    assert.match(await page.locator("article pre").innerText(), /Oops/)
+  })
   await step("a document can't make the app open files on another computer", async () => {
     cpSync("tests/files/Network paths.md", file("Network paths.md"))
     await app.evaluate(({ session }) => {
@@ -372,10 +387,11 @@ try {
     await row("Network paths.md").click()
     await title("Network paths.md - Markdown Desk")
     await page.locator("article table").waitFor()
+    await page.locator("article .diagram").waitFor()
     if (process.platform === "win32") {
       await page.locator("article a").click()
       await page.getByText("it is on another network share").waitFor()
-      await until("images refused", async () => (await page.locator("article img").evaluateAll((all) => all.every((i) => /another network share/.test(i.alt)))))
+      await until("images refused", async () => (await page.locator("article img:not(.diagram img)").evaluateAll((all) => all.every((i) => /another network share/.test(i.alt)))))
     }
     await page.waitForTimeout(500)
     const seen = await app.evaluate(() => global.outside)
