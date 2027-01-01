@@ -407,6 +407,12 @@ try {
     await view.locator("a.back").click()
     await view.getByRole("link", { name: "pdf" }).click()
     await page.getByText("r.pdf is not a Markdown file").waitFor()
+    for (const [menu, language, word] of [["Settings", "Français", "Avertissement"], ["Paramètres", "English", "Warning"]]) {
+      await page.getByRole("button", { name: menu }).click()
+      await page.getByRole("menuitemradio", { name: language }).click()
+      await view.locator(".alert .title", { hasText: word }).waitFor()
+      await page.getByRole("menu").waitFor({ state: "detached" })
+    }
     await view.getByRole("link", { name: "other" }).click()
     await title("fresh.md - Markdown Desk")
   })

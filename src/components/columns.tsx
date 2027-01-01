@@ -137,6 +137,7 @@ function PreviewPane() {
     const d = docOf(s)
     return d ? (d.draft ?? d.text) : ""
   })
+  const language = useDesk((s) => s.language) // the preview has words of its own, such as Tip
   const anchor = useDesk((s) => s.anchor)
   const scroller = useRef<HTMLElement>(null)
   const host = useRef<HTMLDivElement>(null)
@@ -160,7 +161,7 @@ function PreviewPane() {
     }
     const timer = setTimeout(draw, 120)
     return () => clearTimeout(timer)
-  }, [cur, text])
+  }, [cur, text, language])
   useEffect(() => {
     if (!anchor) return
     lead("preview") // the source's own reset to the top may still be on its way
