@@ -9,6 +9,7 @@ import { fr } from "../src/locales/fr"
 import { pt } from "../src/locales/pt"
 import { type Edit, makeLink, toggleMark } from "../src/lib/format"
 import { headings } from "../src/lib/headings"
+import { markdown } from "../src/lib/markdown"
 import { makePaths } from "../src/lib/paths"
 import { badFileName, countLines, countWords, norm, slug, splitFrontMatter, toDisk, usesCrlf } from "../src/lib/text"
 
@@ -242,5 +243,27 @@ describe("paths a document may lead to", () => {
   it("changes nothing on other systems", () => {
     expect(makePaths("linux").mayLead("/docs", "/other/a.png")).toBe(true)
     expect(makePaths("web").mayLead("/Notes", "/Notes/a.png")).toBe(true)
+  })
+})
+
+describe("what GitHub adds to Markdown", () => {
+  const html = (s: string) => markdown.parse(s, { async: false })
+  it.each(["It costs $5 and $10.", "US$5 to US$6", "from $5-$10", "\\$a\\$ and \\$b", "a $ b $ c", "`$x$`", "$", "$$", "1$2$3"])("%s is not maths", (s) => expect(html(s)).not.toContain("math"))
+  it("maths keeps its characters", () => {
+    expect(html("Mass $a_1 b_2 < c*d*$.")).toContain('<span class="math">a_1 b_2 &lt; c*d*</span>')
+    expect(html("($x$), $y$-axis")).toBe('<p>(<span class="math">x</span>), <span class="math">y</span>-axis</p>\n')
+    expect(html("text\n$$\na \\\\\nb\n$$\nmore")).toBe('<p>text</p>\n<div class="math">a \\\\\nb</div>\n<p>more</p>\n')
+    expect(html("so $$x$$ it is")).toContain('<span class="math display">x</span>')
+    expect(html("$`a$b`$")).toContain('<span class="math">a$b</span>')
+  })
+  it("footnotes", () => {
+    expect(html("A[^1].\n\n[^1]: One\ntwo\n\n    three\n\nAfter")).toBe(
+      '<p>A<sup data-footnote-ref="1"></sup>.</p>\n<div data-footnote="1"><p>One\ntwo</p>\n<p>three</p>\n</div>\n<p>After</p>\n')
+    expect(html("[^a]: x\n[^b]: y\n# H")).toBe('<div data-footnote="a"><p>x</p>\n</div>\n<div data-footnote="b"><p>y</p>\n</div>\n<h1>H</h1>\n')
+    expect(html('[^"><img src=x>]')).not.toContain("<sup data-footnote-ref=\"\">")
+  })
+  it("heading places stay right around them", () => {
+    const s = "$$\n# no\n$$\n\n[^1]: # no\n\n# Yes $x$[^1]\n"
+    expect(headings(s)).toEqual([{ level: 1, text: "Yes x", pos: s.indexOf("# Yes") }])
   })
 })

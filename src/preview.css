@@ -25,6 +25,16 @@ th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: left; v
 th { background: var(--muted); font-weight: 600; }
 [align="center"] { text-align: center; } [align="right"] { text-align: right; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+.alert { padding: 2px 0 2px 1em; color: inherit; }
+.alert .title { display: flex; align-items: center; gap: 0.5em; margin-bottom: 0.3em; font-weight: 600; }
+.alert svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.alert.important { border-color: var(--foreground); } .alert.warning { border-color: var(--highlight); }
+.alert.caution { border-color: var(--destructive); } .alert.caution .title { color: var(--destructive); }
+.footnotes { margin-top: 2.5em; padding-top: 1em; border-top: 1px solid var(--border); font-size: 0.9em; color: var(--muted-foreground); }
+.footnotes p { margin-bottom: 0.5em; } sup a, .back { text-decoration: none; } sup a { padding: 0 0.15em; } sup { line-height: 0; }
+div.math, .math.display { display: block; margin: 0 0 1.1em; overflow: auto hidden; text-align: center; padding: 0.2em 0; }
+.math .katex { font-size: 1.15em; } .math .katex-display { margin: 0; }
+.math.wrong { font: 0.875em var(--md-mono); color: var(--muted-foreground); text-decoration: underline wavy var(--destructive); }
 .diagram { margin: 0 0 1.1em; } .diagram img { margin: 0 auto; border-radius: 0; }
 .diagram .light { display: var(--in-light, block); } .diagram .dark { display: var(--in-dark, none); }
 p.problem { margin-top: -0.6em; font-size: 0.875em; color: var(--muted-foreground); }
@@ -33,5 +43,5 @@ img { max-width: 100%; height: auto; border-radius: 4px; }
 @media print {
   article { max-width: none; padding: 0; }
   pre, .tw { overflow: visible; } pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  h1, h2, h3, h4, h5, h6 { break-after: avoid; } img, .diagram, tr, blockquote { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; } img, .diagram, .math, tr, blockquote { break-inside: avoid; }
 }

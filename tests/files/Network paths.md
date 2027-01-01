@@ -6,7 +6,9 @@
 
 ![x](//%3F/UNC/attacker.invalid/s/image.png)
 
-[link](//attacker.invalid/s/note.md)
+[note.md](//attacker.invalid/s/note.md) [list.pdf](//attacker.invalid/s/list.pdf) [folder](//attacker.invalid/s/folder/)
+
+$\includegraphics{//attacker.invalid/s/math.png}$ $\href{//attacker.invalid/s/a.md}{x}$ $\htmlStyle{background:url(//attacker.invalid/s/style.png)}{x}$ $\color{url(//attacker.invalid/s/c.svg)}x$
 
 <table background="//attacker.invalid/s/table.png"><tr><td background="//attacker.invalid/s/cell.png">x</td></tr></table>
 

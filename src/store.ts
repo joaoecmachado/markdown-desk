@@ -231,6 +231,19 @@ export async function goToFile(path: string, anchor: string | null = null) {
   }
   return openFile(path, anchor)
 }
+/** A link to something that isn't a Markdown file: a folder opens here, and another file is only shown in its folder. */
+export async function followLink(path: string) {
+  const name = paths.base(path)
+  try {
+    const st = await desk.fs.stat(path)
+    if (st.isDirectory) return void (await openDir(path))
+    const show = web ? {} : { action: { label: t("Show in folder"), onClick: () => reveal(path) } }
+    toast.info(t("{name} is not a Markdown file", { name }), { id: "link", ...show })
+  } catch (e) {
+    if (gone(e) && !name.includes(".") && (await desk.fs.exists(path + ".md").catch(() => false))) return void goToFile(path + ".md")
+    fail(t("Can't open {name}: {why}.", { name, why: explain(e) }))
+  }
+}
 /** Web: a path from an earlier visit may need the person's permission, and may lead to another path. Null when refused. */
 async function reach(path: string) {
   if (!web || docOf(get(), path)?.untitled) return path

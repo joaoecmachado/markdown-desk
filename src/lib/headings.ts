@@ -1,4 +1,5 @@
-import { marked, type Token } from "marked"
+import type { Token } from "marked"
+import { markdown } from "@/lib/markdown"
 import { splitFrontMatter } from "@/lib/text"
 
 /** pos is the heading's place in the source. */
@@ -12,7 +13,7 @@ export function headings(text: string): Heading[] {
   const { body } = splitFrontMatter(text)
   const out: Heading[] = []
   let pos = text.length - body.length
-  for (const t of marked.lexer(body, { gfm: true })) {
+  for (const t of markdown.lexer(body)) {
     if (t.type === "heading") out.push({ level: t.depth, text: plain(t.tokens ?? []).trim(), pos: pos + /^\n*/.exec(t.raw)![0].length })
     else if (t.type === "html")
       for (const m of t.raw.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi))

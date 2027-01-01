@@ -374,6 +374,32 @@ try {
     assert.match(await page.locator("article p.problem").innerText(), /^Diagram not drawn: Error at line 2/)
     assert.match(await page.locator("article pre").innerText(), /Oops/)
   })
+  await step("alerts, footnotes, maths, emoji and links to other things work", async () => {
+    mkdirSync(file("linked"), { recursive: true })
+    writeFileSync(file("linked/in.md"), "# In\n")
+    writeFileSync(file("r.pdf"), "x")
+    writeFileSync(file("extras.md"), `# Extras :tada:\n\nMass $E = mc^2$, $5 or $10, \`:tada:\`.[^a] Wrong $\\frac{a$.[^none]\n\n$$\\htmlStyle{position:fixed}{x}$$\n\n> [!WARNING]\n> Careful.\n\n~~~lua\nlocal x = 1\n~~~\n\n[pdf](r.pdf) [folder](linked/) [other](d) [spot](#here) [top](#extras-)\n\n<a name="here"></a>Here.\n\n[^a]: The note.\n`)
+    await focusWindow()
+    await row("extras.md").click()
+    await title("extras.md - Markdown Desk")
+    const view = page.locator("article")
+    await view.locator(".katex-html").first().waitFor()
+    assert.equal(await view.locator("h1").innerText(), "Extras 🎉")
+    assert.match(await view.locator("p").first().innerText(), /\$5 or \$10, :tada:\.1 Wrong \$\\frac\{a\$\.\[\^none\]$/)
+    assert.equal(await view.locator("[style*=fixed]").count(), 0)
+    await until("maths font", () => page.evaluate(() => [...document.fonts].some((f) => /KaTeX_Main/.test(f.family) && f.status === "loaded")))
+    assert.equal(await view.locator("blockquote.alert.warning").innerText(), "Warning\n\nCareful.")
+    await view.locator("pre code span").first().waitFor()
+    assert.match(await view.locator(".footnotes").innerText(), /The note\. ↩/)
+    await view.locator("sup a").click()
+    await view.locator("a.back").click()
+    await view.getByRole("link", { name: "pdf" }).click()
+    await page.getByText("r.pdf is not a Markdown file").waitFor()
+    await view.getByRole("link", { name: "folder" }).click()
+    await row("in.md").waitFor()
+    await view.getByRole("link", { name: "other" }).click()
+    await title("d.md - Markdown Desk")
+  })
   await step("a document can't make the app open files on another computer", async () => {
     cpSync("tests/files/Network paths.md", file("Network paths.md"))
     await app.evaluate(({ session }) => {
@@ -389,8 +415,10 @@ try {
     await page.locator("article table").waitFor()
     await page.locator("article .diagram").waitFor()
     if (process.platform === "win32") {
-      await page.locator("article a").click()
-      await page.getByText("it is on another network share").waitFor()
+      for (const a of await page.locator("article a").all()) {
+        await a.click()
+        await page.getByText(`Can't open ${await a.innerText()}: it is on another network share`).waitFor()
+      }
       await until("images refused", async () => (await page.locator("article img:not(.diagram img)").evaluateAll((all) => all.every((i) => /another network share/.test(i.alt)))))
     }
     await page.waitForTimeout(500)

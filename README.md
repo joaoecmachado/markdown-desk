@@ -13,6 +13,7 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 - Find and replace in a file, and jump to any heading.
 - Paste an image: it is saved beside the file and linked.
 - Draw Mermaid diagrams, such as flowcharts and sequence diagrams.
+- Show what GitHub shows: notes and warnings (`> [!NOTE]`), footnotes, maths (`$E = mc^2$`) and emoji names (`:tada:`).
 - Print the preview or save it as a PDF.
 - Line endings are kept: a CRLF file is saved as CRLF.
 - If another program changes the open file, it reloads, or you are asked when you have edits of your own.
@@ -95,4 +96,4 @@ npm run test:web                # drives the web version in Chrome
 
 ## Credits
 
-MIT licensed. Built with Electron, React, [shadcn/ui](https://ui.shadcn.com) (MIT, components copied into `src/components/ui`), Radix UI, CodeMirror 6, marked, DOMPurify, Shiki, Mermaid, Sonner, NumberFlow and Lucide. The Geist fonts are under the SIL Open Font License. The licences of everything bundled are in `renderer/licenses.md` after a build.
+MIT licensed. Built with Electron, React, [shadcn/ui](https://ui.shadcn.com) (MIT, components copied into `src/components/ui`), Radix UI, CodeMirror 6, marked, DOMPurify, Shiki, Mermaid, KaTeX, gemoji, Sonner, NumberFlow and Lucide. The Geist fonts are under the SIL Open Font License. The licences of everything bundled are in `renderer/licenses.md` after a build.

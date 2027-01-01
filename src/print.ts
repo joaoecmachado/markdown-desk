@@ -21,6 +21,7 @@ async function onPaper(work: (name: string) => unknown) {
     host.attachShadow({ mode: "open" }).append(...preview.copy())
     document.body.append(host)
     await Promise.race([Promise.all([...host.shadowRoot!.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))), wait(5000)])
+    await Promise.race([document.fonts.ready, wait(5000)])
     const name = paths.base(doc.path).replace(MD, "")
     document.title = name // the browser suggests it as the file name
     await work(name)
