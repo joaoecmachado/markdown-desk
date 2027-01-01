@@ -682,6 +682,9 @@ try {
     const stored = () => page.evaluate(() => caches.keys())
     const before = await stored()
     const check = () => page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.update()).then(() => false, () => false))
+    const ask = async () => { await page.getByRole("button", { name: "Help and feedback" }).click(); await page.getByRole("menuitem", { name: "Check for updates" }).click() }
+    await ask()
+    await page.getByText("You have the latest version").waitFor()
     mixed = 1
     // Once, on Windows, a single request had no effect within 5 seconds, so it asks until the new page is loaded.
     await until("the update is tried", async () => mixed > 1 || (await check()))
@@ -696,6 +699,10 @@ try {
     newer = true
     await until("the button", async () => (await button.count()) || (await check()))
     assert.equal(await isNew(), false)
+    await ask()
+    await page.getByText("A new version is ready").waitFor()
+    await page.getByRole("button", { name: "Not now" }).click()
+    await page.getByText("A new version is ready").waitFor({ state: "detached" })
     await content().click()
     await page.keyboard.type("y")
     await title("● fresh.md - Markdown Desk")

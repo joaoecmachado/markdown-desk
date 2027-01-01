@@ -24,6 +24,11 @@ export interface WindowControls {
   close(): Promise<void>
 }
 
+/** file: whether the installer for this copy of the app is there yet. */
+export type Update = { version: string; file: boolean }
+/** Whether the app looks for updates on its own. The Store version leaves that to Windows. */
+export type UpdateMode = "on" | "off" | "store"
+
 export interface MdDesk {
   platform: string
   fs: {
@@ -56,6 +61,19 @@ export interface MdDesk {
   getLanguage(): Promise<{ mode: LanguageMode; system: string[] }>
   setLanguage(mode: LanguageMode): Promise<void>
   setTheme(mode: ThemeMode): Promise<void>
+  /** Desktop only. */
+  updates?: {
+    mode(): Promise<UpdateMode>
+    setAutomatic(on: boolean): Promise<void>
+    /** Null when this is the newest version. Fails with EOFFLINE or EREFUSED. */
+    check(): Promise<Update | null>
+    /** The same, but at most once a day, and only if it is allowed and not about a skipped version. */
+    checkIfDue(): Promise<Update | null>
+    /** Don't bring up the version just found again. */
+    skip(): Promise<void>
+    /** Opens the download of the version just found in the browser, or the Microsoft Store's updates page. */
+    open(): Promise<void>
+  }
   setDirty(count: number): Promise<void>
   closeNow(): Promise<void>
   onMenu(fn: (action: string) => void): () => void
@@ -78,6 +96,8 @@ export interface MdDesk {
     forgetLastFolder(): Promise<void>
     /** Called when a new version is stored and waiting. */
     onUpdate(fn: () => void): () => void
+    /** Looks for a new version now; true once one is stored and waiting. */
+    checkUpdate(): Promise<boolean>
     /** Reloads into the new version. */
     update(): void
   }

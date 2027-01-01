@@ -14,6 +14,21 @@ export function onUpdate(fn: () => void) {
   return () => void (listener = null)
 }
 
+/** Looks now. Resolves when a new version is stored and ready, or with false when there is none. Rejects when offline. */
+export async function checkUpdate() {
+  if (isReady) return true
+  if (!registration) throw new Error("EOFFLINE: not stored for offline use")
+  await registration.update()
+  const worker = registration.installing
+  if (worker)
+    await new Promise<void>((done) => {
+      const look = () => worker.state !== "installing" && done()
+      worker.addEventListener("statechange", look)
+      look()
+    })
+  return isReady || !!(registration.waiting && navigator.serviceWorker.controller)
+}
+
 /** Reloads into the new version. With unsaved edits the browser asks first, and staying keeps them. */
 export function update() {
   const waiting = registration?.waiting

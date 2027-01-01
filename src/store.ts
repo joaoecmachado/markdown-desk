@@ -8,8 +8,9 @@ import { pickLanguage, plural, setWords, t, type Language, type LanguageMode } f
 import { links } from "@/lib/links"
 import { makePaths } from "@/lib/paths"
 import { badFileName, byName, explain, MD, norm, toDisk, usesCrlf } from "@/lib/text"
-import type { ThemeMode } from "@/mdDesk"
+import type { ThemeMode, UpdateMode } from "@/mdDesk"
 import { print, savePdf } from "@/print"
+import { checkForUpdates, keepLooking } from "@/updates"
 
 export const desk = window.mdDesk
 const web = desk.web
@@ -61,6 +62,8 @@ type State = {
   listing: { dirs: string[]; files: string[] }
   cur: string | null
   docs: Record<string, Doc>
+  /** Null in the web version, which always updates itself. */
+  updates: UpdateMode | null
   wrap: boolean
   theme: ThemeMode
   language: LanguageMode
@@ -75,6 +78,7 @@ export const useDesk = create<State>(() => ({
   ready: false,
   reopen: null,
   updateReady: false,
+  updates: null,
   recent: savedRecent(),
   dir: "",
   listing: { dirs: [], files: [] },
@@ -621,6 +625,7 @@ const MENU: Record<string, () => unknown> = {
   "open-file": pickFile,
   "close-folder": closeFolder,
   // main.js sends these to the default browser.
+  "check-updates": () => checkForUpdates(),
   "whats-new": () => void window.open(links["whats-new"]),
   "report-bug": () => void window.open(links["report-bug"]),
   "suggest-idea": () => void window.open(links["suggest-idea"]),
@@ -701,7 +706,7 @@ export function connect() {
   const off = [
     useDesk.subscribe(showDirty),
     useDesk.subscribe(keepDrafts),
-    web?.onUpdate(() => set({ updateReady: true })) ?? (() => {}),
+    web?.onUpdate(() => set({ updateReady: true })) ?? keepLooking(),
     desk.onMenu((action) => MENU[action]?.()),
     desk.onOpenPath((p) => started.then(() => openPath(p))),
     () => removeEventListener("focus", checkDisk),

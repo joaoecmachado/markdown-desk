@@ -1,6 +1,6 @@
 // The browser's version of preload.js + main.js, built on the File System Access API (Edge and Chrome).
 // Paths are made up: /Notes/sub/a.md is a.md inside the picked folder "Notes". Nothing outside a picked folder is reachable.
-import { onUpdate, update } from "./update"
+import { checkUpdate, onUpdate, update } from "./update"
 import { t, type LanguageMode } from "@/lib/i18n"
 import type { MdDesk, ThemeMode } from "@/mdDesk"
 
@@ -347,6 +347,7 @@ const bridge: MdDesk = {
   pathForFile: () => "",
   web: {
     onUpdate,
+    checkUpdate,
     update,
     async pathForDrop(item) {
       const h = await (item as DataTransferItem & { getAsFileSystemHandle(): Promise<Dir | File_ | null> }).getAsFileSystemHandle()

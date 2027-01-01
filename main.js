@@ -1,5 +1,5 @@
 // Main process: window, native menu, and every file operation. The page only reaches these through preload.js.
-const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, screen, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, net, screen, shell, session } = require('electron');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
@@ -7,6 +7,7 @@ const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 
 const { LANGUAGES, pick, translate } = require('./main-text');
+const { findUpdate, isDue } = require('./updates');
 
 const REPO = 'https://github.com/joaoecmachado/markdown-desk';
 const DEV_URL = app.isPackaged ? null : process.env.ELECTRON_RENDERER_URL || null;
@@ -192,6 +193,7 @@ function buildMenu() {
     ] },
     { role: 'windowMenu', label: t('&Window') },
     { role: 'help', label: t('&Help'), submenu: [
+      item('Check for Updates…', 'check-updates'),
       item('What’s New', 'whats-new'),
       item('Report a Bug…', 'report-bug'),
       item('Suggest an Idea…', 'suggest-idea'),
@@ -211,6 +213,16 @@ const menuEntries = (items, parent = '') => items.flatMap((item, i) => (!item.vi
   keys: String(item.accelerator ?? item.getDefaultRoleAccelerator?.() ?? '').replace(/CmdOrCtrl|CommandOrControl|Control/, 'Ctrl').replace('Shift+Ctrl', 'Ctrl+Shift').replace(/Plus$/, '+'),
   submenu: item.submenu ? menuEntries(item.submenu.items, `${parent}${i}.`) : undefined,
 }]));
+
+/* ---------- Updates ---------- */
+// Windows updates the Store version itself, and GitHub can have a release before the Store does, so that version never asks GitHub.
+const FROM_STORE = !!process.windowsStore;
+let found = null;
+async function checkUpdate() {
+  found = await findUpdate((...a) => net.fetch(...a), app.getVersion(), process);
+  settings.updatesChecked = Date.now(); saveSettings();
+  return found && { version: found.version, file: found.file };
+}
 
 /* ---------- Bridge: named operations only ---------- */
 // Failures travel as data, so the page sees "ENOENT: ..." and not Electron's wrapper text.
@@ -323,6 +335,20 @@ function registerBridge() {
   handle('setLanguage', async (mode) => {
     if (mode !== 'system' && !(mode in LANGUAGES)) throw new Error('EINVAL: unknown language');
     settings.language = mode; saveSettings(); buildMenu();
+  });
+  handle('updates:mode', async () => (FROM_STORE ? 'store' : settings.updates === false ? 'off' : 'on'));
+  handle('updates:setAutomatic', async (on) => { settings.updates = on === true; saveSettings(); });
+  handle('updates:check', async () => (FROM_STORE ? null : checkUpdate()));
+  // Not while developing: UPDATE_CHECK is for the tests.
+  handle('updates:checkIfDue', async () => {
+    if (FROM_STORE || !(app.isPackaged || process.env.UPDATE_CHECK) || !isDue(settings, Date.now())) return null;
+    const update = await checkUpdate();
+    return update?.file && update.version !== settings.updatesSkipped ? update : null;
+  });
+  handle('updates:skip', async () => { if (found) { settings.updatesSkipped = found.version; saveSettings(); } });
+  handle('updates:open', async () => {
+    if (FROM_STORE) await shell.openExternal('ms-windows-store://downloadsandupdates');
+    else if (found) await shell.openExternal(found.url);
   });
   handle('setDirty', async (n) => { dirtyCount = Number(n) || 0; if (process.platform === 'darwin') win.setDocumentEdited(dirtyCount > 0); });
   handle('closeNow', async () => closeNow());

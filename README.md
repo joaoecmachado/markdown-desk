@@ -17,7 +17,8 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 - Print the preview or save it as a PDF.
 - Line endings are kept: a CRLF file is saved as CRLF.
 - If another program changes the open file, it reloads, or you are asked when you have edits of your own.
-- Works offline. The only thing the app loads from the web is an image your own Markdown links to.
+- Works offline. The app only goes online for images your own Markdown links to, and to look for a new version.
+- Look for updates from the Help menu. The versions from the releases page also ask GitHub once a day and tell you when there is a new one; you can turn that off in Settings. Nothing about you or your files is sent. The Microsoft Store updates its version by itself.
 
 ![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 

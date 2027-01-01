@@ -26,6 +26,7 @@ Releases: push a `v*` tag; `.github/workflows/release.yml` builds Windows, macOS
 
 ```
 main.js             window, native menu, theme, all file operations (main process)
+updates.js          looks for a newer release on GitHub; src/updates.ts asks the person
 preload.js          contextBridge: the only API the page gets (window.mdDesk)
 src/mdDesk.d.ts     types for the bridge
 src/store.ts        state (Zustand) and all file logic: open, save, drafts, disk changes, menu actions
@@ -68,7 +69,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 ## Rules that must keep holding
 
 - **Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. The page never touches Node or the file system directly; add a named operation to `preload.js` + `main.js` instead. Keep a strict CSP and no remote code.
-- **Offline:** nothing is fetched at run time, except remote images in a document. Chromium's spell-check download is turned off in `main.js`. Libraries and fonts are bundled.
+- **Offline:** nothing is fetched at run time, except remote images in a document and the update check (`updates.js`: one request to GitHub's API, at most once a day, off in Settings, never in the Store version). Chromium's spell-check download is turned off in `main.js`. Libraries and fonts are bundled.
 - **Preview is sanitized:** Markdown → HTML goes through DOMPurify (no `style`, forms, iframes; task-list checkboxes kept but disabled). Never render file content unsanitized.
 - **Diagrams are pictures:** `src/lib/diagram.ts` turns a `mermaid` block into an SVG that is only ever put in an `<img>`, where it can't run scripts or load anything. Never insert it into the page. It is drawn once for each theme; `--in-light` and `--in-dark` choose which one shows, and paper takes the light one.
 - **Formulas are the one exception on styles:** KaTeX needs inline styles, so `sanitizeMath` in `src/preview.ts` allows them, for KaTeX's own output only. Keep `trust: false`, which refuses links, pictures and styles inside a formula. A wrong formula shows as it was typed.
@@ -78,6 +79,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 - **Paths:** Windows is the primary platform. Path helpers handle `C:\`, UNC roots and `/`; compare paths case-insensitively on win32.
 - **A document must never make the app open a path on another computer**: Windows would sign in to it. Every path that comes from a document goes through `paths.mayLead()`, the desktop CSP has no `'self'` for images (there it means every `file:` address), and `main.js` cancels `file:` requests outside `renderer/`. Keep all three. `tests/files/Network paths.md` covers them.
 - The bridge writes Markdown files and pictures only.
+- **Updates:** the app says that there is one and opens the download in the browser. It never downloads or runs an installer itself, and builds the address itself instead of taking it from GitHub's answer. The file names in `updates.js` must match what electron-builder makes. The Store version only opens the Store's updates page: Windows updates it, and GitHub can be ahead of certification. `UPDATE_CHECK=1` turns the daily check on in an unpackaged app, for the tests.
 - Workflows: actions are pinned to commits, and a job that installs npm packages gets no right to change the repository (`installers.yml` builds, then uploads in a job of its own). To build every installer without releasing, run the Release workflow by hand.
 - **Builds are unsigned** on purpose (no certificates). Do not add signing config. The Microsoft Store package (`dist/*.appx`) is unsigned too: Microsoft signs it after review. It can't be installed directly, so it is a CI artifact (`markdown-desk-store`) and not part of GitHub releases. Its identity in `package.json` (`build.appx`) comes from Partner Center and must not change; every Store update needs a higher version.
 
@@ -91,7 +93,7 @@ The colours, sizes and type are in `src/index.css` and `src/preview.css`. The br
 6. Save (Ctrl+S), Save all (Ctrl+Alt+S), status feedback, window title `● name - Markdown Desk` when dirty.
 7. Column widths, hidden columns, wrap setting, theme, last folder and file, and window size persist between runs.
 8. Ctrl+1/2/3 toggle columns; at least one column always stays open; Ctrl+P quick open; double-click a divider resets it; dividers work from the keyboard.
-9. Help (question mark in the top bar, native Help menu): What's new opens the releases page; Report a bug and Suggest an idea open the forms in `.github/ISSUE_TEMPLATE` with only the app version and system filled in, never file names or text. The field ids in `bug.yml` must match `src/lib/links.ts`.
+9. Help (question mark in the top bar, native Help menu): Check for updates always answers; on its own the app asks once for each new version, and Not now skips that version. What's new opens the releases page; Report a bug and Suggest an idea open the forms in `.github/ISSUE_TEMPLATE` with only the app version and system filled in, never file names or text. The field ids in `bug.yml` must match `src/lib/links.ts`.
 10. Find and replace (Ctrl+F, Ctrl+H; F3 and Shift+F3), Go to heading (Ctrl+G), bold, italic and link (Ctrl+B, Ctrl+I, Ctrl+K in the source), Print, Save as PDF (desktop; browsers do it in the print window) and Discard changes, which undo takes back. "This file" in the top bar has the ones without a place of their own.
 11. The home screen's top bar has only Theme and Help; the column switch, file tools and Save appear once something is open.
 12. A pasted image is saved beside the file as `name-image-1.png`, never over another file, and linked at the cursor. A file without a folder is refused with the reason.

@@ -267,3 +267,36 @@ describe("what GitHub adds to Markdown", () => {
     expect(headings(s)).toEqual([{ level: 1, text: "Yes x", pos: s.indexOf("# Yes") }])
   })
 })
+
+describe("looking for updates", () => {
+  const { newer, fileFor, findUpdate, isDue } = createRequire(import.meta.url)("../updates.js")
+  const windows = { platform: "win32", arch: "x64", env: {} }
+  const release = (tag: unknown, ...assets: string[]) => async () => new Response(JSON.stringify({ tag_name: tag, html_url: "https://evil.example", assets: assets.map((name) => ({ name, browser_download_url: "https://evil.example/x.exe" })) }))
+  it("compares versions as numbers", () => {
+    expect([newer("2.10.0", "2.9.9"), newer("3.0.0", "2.9.9"), newer("2.5.1", "2.5.0")]).toEqual([true, true, true])
+    expect([newer("2.5.0", "2.5.0"), newer("2.4.9", "2.5.0"), newer("1.9.9", "2.0.0")]).toEqual([false, false, false])
+  })
+  it("picks the file that replaces this copy, by the names electron-builder gives them", () => {
+    const { build } = JSON.parse(readFileSync("package.json", "utf8"))
+    const name = (pattern: string) => pattern.replace("${version}", "9.9.9").replace("${ext}", "exe")
+    expect(fileFor("9.9.9", windows)).toBe(name(build.nsis.artifactName))
+    expect(fileFor("9.9.9", { ...windows, env: { PORTABLE_EXECUTABLE_FILE: "x" } })).toBe(name(build.portable.artifactName))
+    expect(fileFor("9.9.9", { platform: "linux", arch: "x64", env: {} })).toBe("markdown-desk_9.9.9_amd64.deb")
+    expect(fileFor("9.9.9", { platform: "linux", arch: "x64", env: { APPIMAGE: "x" } })).toBe("Markdown.Desk-9.9.9.AppImage")
+    expect(fileFor("9.9.9", { platform: "darwin", arch: "x64", env: {} })).toBe(null)
+  })
+  it("only ever leads to this project's releases", async () => {
+    expect(await findUpdate(release("v9.9.9", "Markdown-Desk-Setup-9.9.9.exe"), "2.5.0", windows)).toEqual({
+      version: "9.9.9", file: true, url: "https://github.com/joaoecmachado/markdown-desk/releases/download/v9.9.9/Markdown-Desk-Setup-9.9.9.exe" })
+    expect(await findUpdate(release("v9.9.9", "other.exe"), "2.5.0", windows)).toEqual({ version: "9.9.9", file: false, url: "https://github.com/joaoecmachado/markdown-desk/releases/tag/v9.9.9" })
+    expect(await findUpdate(release("v2.5.0"), "2.5.0", windows)).toBe(null)
+    for (const tag of ["v9.9.9/../../x", "9.9.9", "v9.9", null]) await expect(findUpdate(release(tag), "2.5.0", windows)).rejects.toThrow("EREFUSED")
+    await expect(findUpdate(async () => new Response("", { status: 403 }), "2.5.0", windows)).rejects.toThrow("EREFUSED")
+    await expect(findUpdate(async () => { throw new Error("net::ERR") }, "2.5.0", windows)).rejects.toThrow("EOFFLINE")
+  })
+  it("looks once a day unless turned off", () => {
+    const now = 1e12, hour = 3_600_000
+    expect([isDue({}, now), isDue({ updatesChecked: now - 25 * hour }, now), isDue({ updatesChecked: now + 99 * hour }, now)]).toEqual([true, true, true])
+    expect([isDue({ updatesChecked: now - hour }, now), isDue({ updates: false }, now)]).toEqual([false, false])
+  })
+})

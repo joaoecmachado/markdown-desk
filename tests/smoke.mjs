@@ -510,6 +510,60 @@ try {
     assert.ok(!(await content().getAttribute("class")).includes("cm-lineWrapping"))
     assert.equal(await page.evaluate(() => window.mdDesk.getTheme()), "light")
   })
+  await step("looks for updates from the menu and on its own, and asks", async () => {
+    await app.evaluate(({ net, shell }) => {
+      global.asks = 0
+      global.opened = []
+      global.tag = null
+      net.fetch = async (url) => {
+        global.asks++
+        if (url !== "https://api.github.com/repos/joaoecmachado/markdown-desk/releases/latest") throw new Error("unexpected " + url)
+        if (!global.tag) throw new Error("offline")
+        const v = global.tag.slice(1)
+        return new Response(JSON.stringify({ tag_name: global.tag, assets: [`Markdown-Desk-Setup-${v}.exe`, `markdown-desk_${v}_amd64.deb`, `Markdown.Desk-${v}-arm64.dmg`].map((name) => ({ name })) }))
+      }
+      shell.openExternal = async (url) => void global.opened.push(url)
+    })
+    const release = (tag) => app.evaluate((_e, tag) => { global.tag = tag }, tag)
+    const check = async () => { await page.getByRole("button", { name: "Help and feedback" }).click(); await page.getByRole("menuitem", { name: "Check for updates" }).click() }
+    await check()
+    await page.getByText("There was no answer. Check your internet connection.").waitFor()
+    await release("v" + JSON.parse(readFileSync("package.json", "utf8")).version)
+    await menu("check-updates")
+    await page.getByText("You have the latest version").waitFor()
+    await release("v99.0.0")
+    await check()
+    await page.getByText("Version 99.0.0 is available").waitFor()
+    await page.getByRole("button", { name: "Download" }).click()
+    await page.getByText("Downloading in your browser").waitFor()
+    assert.match((await app.evaluate(() => global.opened)).join(), /^https:\/\/github\.com\/joaoecmachado\/markdown-desk\/releases\/download\/v99\.0\.0\/[\w.-]+$/)
+    // On its own: not again on the same day, then once for each version.
+    await app.evaluate(() => { process.env.UPDATE_CHECK = "1" })
+    const due = () => page.evaluate(() => window.mdDesk.updates.checkIfDue())
+    const asks = () => app.evaluate(() => global.asks)
+    const before = await asks()
+    assert.equal(await due(), null)
+    assert.equal(await asks(), before)
+    const tomorrow = () => app.evaluate(() => { const now = Date.now; Date.now = () => now() + 25 * 3_600_000 })
+    await tomorrow()
+    await page.reload()
+    await page.getByText("Version 99.0.0 is available").waitFor({ timeout: 15_000 })
+    await page.getByRole("button", { name: "Not now" }).click()
+    await page.getByText("Version 99.0.0 is available").waitFor({ state: "detached" })
+    await tomorrow()
+    assert.equal(await due(), null)
+    await release("v99.1.0")
+    await tomorrow()
+    assert.equal((await due()).version, "99.1.0")
+    await tomorrow()
+    await page.getByRole("button", { name: "Settings" }).click()
+    await page.getByRole("menuitemcheckbox", { name: "Look for updates once a day" }).click()
+    await page.getByRole("menu").waitFor({ state: "detached" })
+    const off = await asks()
+    assert.equal(await due(), null)
+    assert.equal(await asks(), off)
+    assert.equal(await page.evaluate(() => window.mdDesk.updates.mode()), "off")
+  })
   await step("unsaved edits come back after a crash, and Don't save drops them", async () => {
     await content().click()
     await page.keyboard.type("precious ")

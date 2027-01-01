@@ -1,7 +1,7 @@
 {
   "name": "markdown-desk",
   "productName": "Markdown Desk",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "A three-column Markdown editor for the files on your computer",
   "homepage": "https://github.com/joaoecmachado/markdown-desk",
   "repository": {
@@ -32,6 +32,7 @@
       "main.js",
       "main-text.js",
       "preload.js",
+      "updates.js",
       "renderer/**/*",
       "LICENSE",
       "THIRD-PARTY-NOTICES.md",
