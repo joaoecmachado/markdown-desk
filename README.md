@@ -18,7 +18,7 @@ Markdown Desk shows a folder's Markdown files, the source and a live preview sid
 - Line endings are kept: a CRLF file is saved as CRLF.
 - If another program changes the open file, it reloads, or you are asked when you have edits of your own.
 - Works offline. The app only goes online for images your own Markdown links to, and to look for a new version.
-- Look for updates from the Help menu. The versions from the releases page also ask GitHub once a day and tell you when there is a new one; you can turn that off in Settings. Nothing about you or your files is sent. The Microsoft Store updates its version by itself.
+- Look for updates from the Help menu. The versions from the releases page also ask GitHub once a day and tell you when there is a new one; you can turn that off in Settings. Your files are never sent (see [Privacy](#privacy)). The Microsoft Store updates its version by itself.
 
 ![Markdown Desk with the files, source and preview columns](docs/screenshot.png)
 
@@ -77,6 +77,28 @@ On macOS, use Cmd in place of Ctrl.
 ## Feedback
 
 [Report a bug](https://github.com/joaoecmachado/markdown-desk/issues/new?template=bug.yml) or [suggest an idea](https://github.com/joaoecmachado/markdown-desk/issues/new?template=idea.yml). Both need a free GitHub account, and what you send is public. In the web version, the links are also under the question mark in the top bar.
+
+## Privacy
+
+Markdown Desk has no account, no ads and no tracking, and it never uploads your files. Settings, recent files and copies of unsaved edits stay on your computer.
+
+It goes online only for these things:
+
+- **Images on the web.** If a Markdown file links to an image on a website, the preview loads it from there. That website sees what any website sees when you visit it: your IP address, language and type of system.
+- **Updates.** The versions from the releases page ask GitHub once a day whether there is a new version, and when you choose Check for updates. GitHub sees your IP address, the name of the app and your system's language, and nothing about your files. To turn the daily check off, open Settings and clear "Look for updates once a day". The Microsoft Store version never asks GitHub.
+- **The web version.** It is a page on GitHub Pages, so your browser loads it, and its updates, from GitHub.
+
+Links you choose, such as What's new or Report a bug, open in your browser. GitHub's own [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers what it does with visits.
+
+## Code signing policy
+
+The Windows downloads on GitHub are **not signed yet**. We plan to apply to the [SignPath Foundation](https://signpath.org), which signs open source software for free. This is how signing will work if the project is accepted:
+
+- Only installers built by GitHub Actions from the code in this repository will be signed, never a file built on someone's computer.
+- Committer, reviewer and approver: [joaoecmachado](https://github.com/joaoecmachado), who approves each release by hand.
+- What the app sends over the network is described under [Privacy](#privacy).
+
+The Microsoft Store version is signed by Microsoft.
 
 ## Run from source
 
